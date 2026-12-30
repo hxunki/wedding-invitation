@@ -201,7 +201,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
       </Reveal>
 
       <Reveal>
-        <MapFrame>
+        <MapFrame data-no-tap="true">
           {mapError ? (
             <MapFallback>
               <FallbackPin aria-hidden="true" />

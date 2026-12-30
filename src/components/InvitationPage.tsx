@@ -8,6 +8,10 @@ import MusicButton from './MusicButton';
 import { Design, DesignContext } from './design';
 import { DoodleDefs } from './doodle/art';
 import { LockWall } from './lock/art';
+
+// 4안·5안에만 쓰이는 부품은 그 안을 열 때만 내려받는다
+const MiniPlayer = dynamic(() => import('./player/MiniPlayer'), { ssr: false });
+const StoryPager = dynamic(() => import('./story/StoryPager'));
 import { weddingConfig } from '../config/wedding-config';
 
 // 섹션이 내려받아지는 동안 자리를 잡아 두는 빈 칸 (글자 대신 조용한 여백)
@@ -36,6 +40,8 @@ const Footer = dynamic(() => import('./sections/Footer'));
 /* 휴대폰 브라우저의 주소창 색 (적지 않은 안은 app/layout.tsx 의 기본값인 검정) */
 const THEME_COLORS: Partial<Record<Design, string>> = {
   doodle: '#FFFFFF',
+  delivery: '#F2F3F6',
+  receipt: '#17171A',
 };
 
 interface InvitationPageProps {
@@ -99,15 +105,35 @@ export default function InvitationPage({ design }: InvitationPageProps) {
         {design === 'doodle' && <DoodleDefs />}
         {/* 3안: 화면 뒤에 붙어 있는 배경 사진. 틀의 맨 앞에 있어야 끝까지 따라 내려온다 */}
         {design === 'lock' && <LockWall />}
-        <MainSection />
-        <InvitationSection bgColor={sectionColorMap['invitation']} />
-        <DateSection bgColor={sectionColorMap['date']} />
-        <VenueSection bgColor={sectionColorMap['venue']} />
-        {galleryPosition === 'middle' && <GallerySection bgColor={sectionColorMap['gallery-middle']} />}
-        {showRsvp && <RsvpSection bgColor={sectionColorMap['rsvp']} />}
-        <AccountSection bgColor={sectionColorMap['account']} />
-        {galleryPosition === 'bottom' && <GallerySection bgColor={sectionColorMap['gallery-bottom']} />}
-        <Footer />
+        {design === 'story' ? (
+          /* 5안: 구역을 아래로 잇지 않고, 한 장씩 넘겨 보는 틀에 담는다 */
+          <StoryPager
+            pages={[
+              { name: 'main', node: <MainSection /> },
+              { name: 'invitation', node: <InvitationSection /> },
+              { name: 'date', node: <DateSection /> },
+              { name: 'venue', node: <VenueSection /> },
+              ...(galleryPosition === 'middle' ? [{ name: 'gallery', node: <GallerySection /> }] : []),
+              ...(showRsvp ? [{ name: 'rsvp', node: <RsvpSection /> }] : []),
+              { name: 'account', node: <AccountSection /> },
+              ...(galleryPosition === 'bottom' ? [{ name: 'gallery', node: <GallerySection /> }] : []),
+              { name: 'footer', node: <Footer /> },
+            ]}
+          />
+        ) : (
+          <>
+            <MainSection />
+            <InvitationSection bgColor={sectionColorMap['invitation']} />
+            <DateSection bgColor={sectionColorMap['date']} />
+            <VenueSection bgColor={sectionColorMap['venue']} />
+            {galleryPosition === 'middle' && <GallerySection bgColor={sectionColorMap['gallery-middle']} />}
+            {showRsvp && <RsvpSection bgColor={sectionColorMap['rsvp']} />}
+            <AccountSection bgColor={sectionColorMap['account']} />
+            {galleryPosition === 'bottom' && <GallerySection bgColor={sectionColorMap['gallery-bottom']} />}
+            <Footer />
+          </>
+        )}
+        {design === 'player' && <MiniPlayer />}
         <MusicButton />
       </Frame>
     </DesignContext.Provider>
@@ -133,6 +159,23 @@ const Frame = styled.main`
   /* 3안: 바탕은 배경 사진이 덮는다 */
   &[data-design='lock'] {
     background-color: #0e0e10;
+  }
+
+  /* 5안: 장마다 바탕이 따로 있고, 페이지는 한 화면 높이에서 끝난다 */
+  &[data-design='story'] {
+    min-height: 0;
+    background-color: #0b0b0d;
+  }
+
+  /* 7안: 옅은 회색 바탕 위에 흰 카드가 놓인다 */
+  &[data-design='delivery'] {
+    background-color: #f2f3f6;
+  }
+
+  /* 8안: 검은 바탕 위에 영수증이 놓인다 */
+  &[data-design='receipt'] {
+    padding-bottom: 4rem;
+    background-color: #17171a;
   }
 
   @media (min-width: 431px) {

@@ -13,7 +13,7 @@ import {
   SectionHeading,
   SectionTone,
 } from '../ui';
-import { useDesign } from '../design';
+import { Design, useDesign } from '../design';
 import { DoodleHeart } from '../doodle/art';
 import GalleryStrip from './GalleryStrip';
 
@@ -22,6 +22,17 @@ interface GallerySectionProps {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+/* 옆으로 넘기기(scroll) 또는 바둑판(grid) */
+const GALLERY_LAYOUTS: Partial<Record<Design, 'scroll' | 'grid'>> = {
+  doodle: 'scroll',
+  lock: 'grid',
+  player: 'scroll',
+  story: 'grid',
+  series: 'scroll',
+  delivery: 'grid',
+  receipt: 'grid',
+};
 
 const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
   const [images, setImages] = useState<string[]>([]);
@@ -37,8 +48,9 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
 
   // 2안(낙서 그림)은 필름 스트립 대신, 사진을 좌우로 한 장씩 넘겨 보는 방식을 쓴다
   const design = useDesign();
+  // 안마다 사진을 보여 주는 방식이 정해져 있다. 1안만 설정 파일의 gallery.layout 을 따른다
   const galleryLayout =
-    design === 'doodle' ? 'scroll' : design === 'lock' ? 'grid' : weddingConfig.gallery.layout || 'strip';
+    design === 'film' ? weddingConfig.gallery.layout || 'strip' : GALLERY_LAYOUTS[design] ?? 'grid';
   const isExpanded = expandedIndex >= 0;
 
   // API에서 갤러리 이미지 목록 가져오기 (실패하면 설정 파일의 목록 사용)
@@ -246,7 +258,7 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
   }
 
   const lightbox = isExpanded && (
-      <Lightbox ref={overlayRef} onClick={closeExpanded} aria-modal="true" role="dialog" aria-label="사진 크게 보기">
+      <Lightbox ref={overlayRef} onClick={closeExpanded} data-no-tap="true" aria-modal="true" role="dialog" aria-label="사진 크게 보기">
         <LightboxTop onClick={(event) => event.stopPropagation()}>
           <LightboxCounter>
             {expandedIndex + 1} <i>/</i> {images.length}
@@ -636,7 +648,9 @@ const GalleryGrid = styled.div`
     padding: 0 0.25rem;
   }
 
-  /* 3안: 휴대폰 사진 앱처럼 정사각형 사진을 세 칸씩 촘촘히 */
+  /* 3안: 휴대폰 사진 앱처럼 정사각형 사진을 세 칸씩 촘촘히 (5안·8안도 같은 모양) */
+  [data-design='story'] &,
+  [data-design='receipt'] &,
   [data-design='lock'] & {
     grid-template-columns: repeat(3, 1fr);
     gap: 2px;
@@ -675,7 +689,14 @@ const GridItem = styled.button<{ $featured: boolean }>`
     rotate: 0.6deg;
   }
 
+  /* 8안: 영수증에 찍힌 사진처럼 흑백으로. 눌러서 크게 보면 원래 색이다 */
+  [data-design='receipt'] & img {
+    filter: grayscale(1) contrast(1.25) brightness(1.05);
+  }
+
   /* 3안: 큰 사진 없이 모두 같은 크기 (둥근 모서리는 바깥 틀이 맡는다) */
+  [data-design='story'] &,
+  [data-design='receipt'] &,
   [data-design='lock'] & {
     grid-column: auto;
     aspect-ratio: 1;

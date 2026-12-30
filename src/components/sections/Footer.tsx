@@ -37,6 +37,13 @@ const Footer = () => {
           {date.year}. {pad(date.month)}. {pad(date.day)}
         </SignatureDate>
 
+        {design === 'receipt' && (
+          <>
+            <Barcode aria-hidden="true" />
+            <BarcodeNote>교환 · 환불 불가 — 평생 함께합니다</BarcodeNote>
+          </>
+        )}
+
         <Copyright>© {currentYear} Hyunmin Park</Copyright>
         {/* 템플릿 라이선스(CC BY-NC-ND)의 저작자 표시 */}
         <Credits>Template by Jawon Koo</Credits>
@@ -67,6 +74,45 @@ const FooterContainer = styled.footer`
     min-height: 100svh;
     padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
     text-shadow: 0 1px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  /* 4안: 아래에 붙어 있는 작은 플레이어에 가리지 않게 */
+  [data-design='player'] & {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 5안: 마지막 장. 화면 가운데에 놓는다 */
+  [data-design='story'] & {
+    display: flex;
+    align-items: center;
+    min-height: calc(100vh - 10rem);
+    min-height: calc(100dvh - 10rem);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  /* 7안: 카드 아래의 맺음말 */
+  [data-design='delivery'] & {
+    padding-top: 3rem;
+  }
+
+  /* 8안: 영수증의 끝. 점선으로 나누고, 아래는 톱니 모양으로 뜯긴 자리 */
+  [data-design='receipt'] & {
+    position: relative;
+    width: min(88%, 22rem);
+    margin: 0 auto;
+    padding: 2.25rem 1.125rem 2.5rem;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 0.875rem 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 0.875rem 100%;
+  }
+
+  [data-design='receipt'] &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 1.125rem;
+    left: 1.125rem;
+    border-top: 1.5px dashed rgba(20, 20, 22, 0.55);
   }
 `;
 
@@ -164,6 +210,31 @@ const SignatureDate = styled.p`
   }
 `;
 
+/* 8안: 영수증 맨 아래의 바코드 */
+const Barcode = styled.div`
+  width: 100%;
+  height: 2.75rem;
+  margin-top: 2.25rem;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #141416 0 2px,
+    transparent 2px 4px,
+    #141416 4px 5px,
+    transparent 5px 8px,
+    #141416 8px 11px,
+    transparent 11px 12px,
+    #141416 12px 13px,
+    transparent 13px 17px
+  );
+`;
+
+const BarcodeNote = styled.p`
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+`;
+
 const Copyright = styled.p`
   margin-top: 3.5rem;
   padding-top: 1.5rem;
@@ -173,10 +244,19 @@ const Copyright = styled.p`
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.5);
 
-  /* 2안은 바탕이 밝다 */
-  [data-design='doodle'] & {
+  /* 2안·7안·8안은 바탕이 밝다 */
+  [data-design='doodle'] &,
+  [data-design='delivery'] &,
+  [data-design='receipt'] & {
     border-top-color: rgba(28, 28, 28, 0.2);
     color: rgba(28, 28, 28, 0.6);
+  }
+
+  /* 8안: 바코드 바로 아래라 선 없이 붙인다 */
+  [data-design='receipt'] & {
+    margin-top: 1.25rem;
+    padding-top: 0;
+    border-top: 0;
   }
 
   /* 3안은 사진 위라서 조금 더 또렷하게 */
@@ -193,7 +273,9 @@ const Credits = styled.p`
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.35);
 
-  [data-design='doodle'] & {
+  [data-design='doodle'] &,
+  [data-design='delivery'] &,
+  [data-design='receipt'] & {
     color: rgba(28, 28, 28, 0.45);
   }
 

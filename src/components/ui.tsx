@@ -34,6 +34,47 @@ export const Section = styled.section<{ $bgColor?: SectionTone }>`
     background-color: rgba(247, 247, 249, 0.94);
     box-shadow: 0 1.5rem 2.5rem -1.75rem rgba(0, 0, 0, 0.5);
   }
+
+  /* 4안: 수록곡 한 곡이 한 구역 */
+  [data-design='player'] & {
+    padding: 3rem 1.5rem;
+  }
+
+  /* 5안: 한 장에 구역 하나. 바탕은 장이 맡는다 */
+  [data-design='story'] & {
+    padding: 0.75rem 1.5rem 2rem;
+    background-color: transparent;
+  }
+
+  /* 6안: 한 회차가 한 구역 */
+  [data-design='series'] & {
+    padding: 3rem 1.25rem;
+  }
+
+  /* 7안: 구역 하나가 흰 카드 한 장 */
+  [data-design='delivery'] & {
+    margin: 0 1rem 0.625rem;
+    padding: 1.5rem 1.125rem 1.75rem;
+    border-radius: 1.25rem;
+    background-color: #ffffff;
+  }
+
+  /* 8안: 구역들이 이어져 영수증 한 장이 된다. 구역 사이는 점선으로 나눈다 */
+  [data-design='receipt'] & {
+    width: min(88%, 22rem);
+    margin: 0 auto;
+    padding: 1.75rem 1.125rem;
+    background-color: var(--paper);
+  }
+
+  [data-design='receipt'] &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 1.125rem;
+    left: 1.125rem;
+    border-top: 1.5px dashed rgba(20, 20, 22, 0.55);
+  }
 `;
 
 const HeadingWrap = styled.header`
@@ -146,6 +187,132 @@ const AppHead = styled.header`
   }
 `;
 
+/* 7안의 구역 이름: 택배 조회 화면의 말로 바꿔 부른다 */
+const DELIVERY_LABELS: Record<string, string> = {
+  Invitation: '보내는 분의 말',
+  Calendar: '도착 예정일',
+  Location: '배송지',
+  Gallery: '상품 사진',
+  'R.S.V.P.': '수령 확인',
+  'With Heart': '마음 전하실 곳',
+};
+
+/* 4~8안의 구역 머리말: 작은 이름표 + 제목. 모양은 안마다 다르다 */
+const ConceptHead = styled.header`
+  margin-bottom: 1.5rem;
+  text-align: left;
+
+  small {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    line-height: 1.3;
+    color: var(--ink-faint);
+  }
+
+  h2 {
+    margin-top: 0.25rem;
+    font-size: 1.375rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  /* 4안: "TRACK 02" (번호는 구역 순서대로 자동으로 붙는다) */
+  [data-design='player'] & small::before {
+    content: 'TRACK ' counter(scene, decimal-leading-zero);
+  }
+
+  /* 5안: 알약 모양 이름표와 큰 제목 */
+  [data-design='story'] & {
+    margin-bottom: 1.75rem;
+  }
+
+  [data-design='story'] & small {
+    display: inline-block;
+    padding: 0.3125rem 0.6875rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+
+  [data-design='story'] & h2 {
+    margin-top: 0.75rem;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  /* 6안: 빨간 "2화" 옆에 제목 */
+  [data-design='series'] & {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  [data-design='series'] & small {
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: 0;
+    color: var(--rose);
+  }
+
+  [data-design='series'] & small::before {
+    content: counter(scene) '화';
+  }
+
+  [data-design='series'] & h2 {
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  /* 7안: 분홍 이름표 */
+  [data-design='delivery'] & {
+    margin-bottom: 1.25rem;
+  }
+
+  [data-design='delivery'] & small {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--accent);
+  }
+
+  [data-design='delivery'] & h2 {
+    font-size: 1.1875rem;
+  }
+
+  /* 8안: 영수증의 항목 제목처럼 가운데에 */
+  [data-design='receipt'] & {
+    text-align: center;
+  }
+
+  [data-design='receipt'] & small {
+    letter-spacing: 0.3em;
+    margin-right: -0.3em;
+    color: var(--ink);
+  }
+
+  [data-design='receipt'] & small::before {
+    content: '* ';
+  }
+
+  [data-design='receipt'] & small::after {
+    content: ' *';
+  }
+
+  [data-design='receipt'] & h2 {
+    margin-top: 0.375rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+`;
+
+const CONCEPT_DESIGNS = ['player', 'story', 'series', 'delivery', 'receipt'];
+
 const TitleRule = styled.span`
   display: block;
   width: 1px;
@@ -166,6 +333,25 @@ export const SectionHeading = ({ eyebrow, title }: SectionHeadingProps) => {
   const doodle = design === 'doodle';
   const icon = DOODLE_ICONS[eyebrow];
   const app = LOCK_APPS[eyebrow];
+
+  if (CONCEPT_DESIGNS.includes(design)) {
+    // 4안·6안은 이름표 자리에 번호가 저절로 붙는다 (위의 small::before)
+    const label =
+      design === 'delivery'
+        ? DELIVERY_LABELS[eyebrow]
+        : design === 'player' || design === 'series'
+          ? null
+          : eyebrow.toUpperCase();
+
+    return (
+      <Reveal>
+        <ConceptHead data-section={eyebrow}>
+          <small>{label}</small>
+          <h2>{title}</h2>
+        </ConceptHead>
+      </Reveal>
+    );
+  }
 
   if (design === 'lock' && app) {
     return (

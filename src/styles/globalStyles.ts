@@ -252,6 +252,246 @@ export const GlobalStyle = createGlobalStyle`
     background-color: #060607;
   }
 
+  /* ───────── 4안: 음악 플레이어 (주소 /4) ───────── */
+
+  /* 음악 앱의 재생 화면처럼: 검은 바탕에 흰 글자, 단추는 재생 단추와 같은 흰색 */
+  [data-design='player'] {
+    --paper: #0C0C0E;
+    --ivory: #0C0C0E;
+    --surface: rgba(255, 255, 255, 0.07);
+
+    --ink: #FFFFFF;
+    --ink-soft: rgba(255, 255, 255, 0.74);
+    --ink-faint: rgba(255, 255, 255, 0.48);
+    --line: rgba(255, 255, 255, 0.1);
+    --edge: rgba(255, 255, 255, 0.14);
+    --edge-w: 1px;
+
+    --accent: #FFFFFF;
+    --accent-deep: #E9E9EC;
+    --accent-soft: rgba(255, 255, 255, 0.14);
+    --on-accent: #0C0C0E;
+    --rose: #FF4D6D;
+    --sat: #7FB0FF;
+
+    --radius: 1rem;
+    --radius-sm: 0.625rem;
+    --radius-pill: 999px;
+    --radius-img: 0.625rem;
+
+    --footer-bg: #0C0C0E;
+    --footer-ink: #FFFFFF;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 750;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 750;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* ───────── 5안: 스토리 (주소 /5) ───────── */
+
+  /* 장마다 흐린 사진이 바탕이고, 그 위에 흰 글자가 바로 놓인다 */
+  [data-design='story'] {
+    --paper: transparent;
+    --ivory: transparent;
+    --surface: rgba(255, 255, 255, 0.12);
+
+    --ink: #FFFFFF;
+    --ink-soft: rgba(255, 255, 255, 0.82);
+    --ink-faint: rgba(255, 255, 255, 0.6);
+    --line: rgba(255, 255, 255, 0.16);
+    --edge: rgba(255, 255, 255, 0.22);
+    --edge-w: 1px;
+
+    --accent: #FFFFFF;
+    --accent-deep: #E9E9EC;
+    --accent-soft: rgba(255, 255, 255, 0.18);
+    --on-accent: #111113;
+    --rose: #FF5C7A;
+    --sat: #9CC2FF;
+
+    --radius: 1.125rem;
+    --radius-sm: 0.75rem;
+    --radius-pill: 999px;
+    --radius-img: 0.75rem;
+
+    --footer-bg: transparent;
+    --footer-ink: #FFFFFF;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 750;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 750;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* ───────── 6안: 새 시리즈 (주소 /6) ───────── */
+
+  /* 영상 서비스처럼: 검은 바탕, 흰 단추, 빨강은 회차 번호에만 */
+  [data-design='series'] {
+    --paper: #0A0A0C;
+    --ivory: #0F0F12;
+    --surface: #1A1A1E;
+
+    --ink: #FFFFFF;
+    --ink-soft: rgba(255, 255, 255, 0.76);
+    --ink-faint: rgba(255, 255, 255, 0.5);
+    --line: rgba(255, 255, 255, 0.1);
+    --edge: rgba(255, 255, 255, 0.14);
+    --edge-w: 1px;
+
+    --accent: #FFFFFF;
+    --accent-deep: #E4E4E7;
+    --accent-soft: rgba(255, 255, 255, 0.14);
+    --on-accent: #0A0A0C;
+    --rose: #F0354F;
+    --sat: #7FB0FF;
+
+    --radius: 0.5rem;
+    --radius-sm: 0.375rem;
+    --radius-pill: 0.375rem;
+    --radius-img: 0.25rem;
+
+    --footer-bg: #000000;
+    --footer-ink: #FFFFFF;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 750;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 750;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* ───────── 7안: 배송 조회 (주소 /7) ───────── */
+
+  /* 택배 앱처럼: 옅은 회색 바탕에 흰 카드, 포인트는 분홍 하나 */
+  [data-design='delivery'] {
+    --paper: #FFFFFF;
+    --ivory: #FFFFFF;
+    --surface: #F6F7F9;
+
+    --ink: #17171C;
+    --ink-soft: #4A4F5A;
+    --ink-faint: #8A8F9A;
+    --line: #ECEEF1;
+    --edge: #E4E6EB;
+    --edge-w: 1px;
+
+    --accent: #F0426B;
+    --accent-deep: #D92F58;
+    --accent-soft: rgba(240, 66, 107, 0.12);
+    --on-accent: #FFFFFF;
+    --rose: #F0426B;
+    --sat: #3182F6;
+
+    --radius: 1rem;
+    --radius-sm: 0.75rem;
+    --radius-pill: 0.875rem;
+    --radius-img: 0.75rem;
+
+    --footer-bg: transparent;
+    --footer-ink: #17171C;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 750;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 750;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* ───────── 8안: 영수증 (주소 /8) ───────── */
+
+  /* 검은 바탕 위의 흰 영수증 한 장: 검은 글자만 쓰고, 숫자는 자리 너비를 맞춘다 */
+  [data-design='receipt'] {
+    --paper: #FBFBFC;
+    --ivory: #FBFBFC;
+    --surface: #FBFBFC;
+
+    --ink: #141416;
+    --ink-soft: #3C3C40;
+    --ink-faint: #77777C;
+    --line: rgba(20, 20, 22, 0.16);
+    --edge: #141416;
+    --edge-w: 1.5px;
+
+    --accent: #141416;
+    --accent-deep: #000000;
+    --accent-soft: rgba(20, 20, 22, 0.1);
+    --on-accent: #FBFBFC;
+    --rose: #141416;
+    --sat: #141416;
+
+    --radius: 0.25rem;
+    --radius-sm: 0.25rem;
+    --radius-pill: 0.25rem;
+    --radius-img: 0px;
+
+    --footer-bg: #FBFBFC;
+    --footer-ink: #141416;
+
+    font-variant-numeric: tabular-nums;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 750;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 750;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* PC에서 청첩장 바깥 여백 */
+  html:has([data-design='player']) body,
+  html:has([data-design='story']) body,
+  html:has([data-design='series']) body,
+  html:has([data-design='receipt']) body {
+    background-color: #050506;
+  }
+
+  html:has([data-design='delivery']) body {
+    background-color: #E6E8EC;
+  }
+
+  /* 5안은 한 화면에서 장만 바뀌므로 페이지 자체는 움직이지 않는다 */
+  html:has([data-design='story']),
+  html:has([data-design='story']) body {
+    overscroll-behavior: none;
+  }
+
   html {
     font-size: 16px;
     -webkit-text-size-adjust: 100%;

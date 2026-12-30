@@ -170,6 +170,14 @@ export const weddingConfig = {
     },
   },
 
+  // 두 사람의 이야기 (7안 배송 조회, 8안 영수증에 쓰인다)
+  // 지금은 보기용 날짜다. 실제 날짜로 바꾼다.
+  story: {
+    firstMet: { year: 2025, month: 4 }, // 처음 만난 때
+    dating: { year: 2025, month: 6, day: 1 }, // 사귀기 시작한 날 (8안의 "연애 ○○일"을 여기서 센다)
+    proposal: { year: 2029, month: 10 }, // 프러포즈한 때
+  },
+
   // 계좌번호
   account: {
     groom: {

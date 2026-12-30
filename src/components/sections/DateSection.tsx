@@ -145,7 +145,12 @@ const BigDate = styled.p`
   letter-spacing: 0.08em;
   color: var(--ink);
 
-  /* 3안: 굵은 고딕이라 글자 사이를 좁힌다 */
+  /* 3안: 굵은 고딕이라 글자 사이를 좁힌다 (4~8안도 같다) */
+  [data-design='player'] &,
+  [data-design='story'] &,
+  [data-design='series'] &,
+  [data-design='delivery'] &,
+  [data-design='receipt'] &,
   [data-design='lock'] & {
     font-size: 2.25rem;
     letter-spacing: -0.02em;

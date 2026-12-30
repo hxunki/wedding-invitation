@@ -151,6 +151,7 @@ const DOODLE_ICONS: Record<string, DoodleIconName> = {
   Gallery: 'camera',
   'R.S.V.P.': 'check',
   'With Heart': 'gift',
+  Guestbook: 'note',
 };
 
 /* 3안의 구역 머리말: 알림처럼 [앱 아이콘 | 앱 이름 / 제목] */
@@ -161,6 +162,7 @@ const LOCK_APPS: Record<string, { name: string; icon: AppIconName }> = {
   Gallery: { name: '사진', icon: 'photos' },
   'R.S.V.P.': { name: '미리 알림', icon: 'check' },
   'With Heart': { name: '지갑', icon: 'wallet' },
+  Guestbook: { name: '메모', icon: 'heart' },
 };
 
 const AppHead = styled.header`
@@ -195,6 +197,7 @@ const DELIVERY_LABELS: Record<string, string> = {
   Gallery: '상품 사진',
   'R.S.V.P.': '수령 확인',
   'With Heart': '마음 전하실 곳',
+  Guestbook: '받으신 분들의 한마디',
 };
 
 /* 4~8안의 구역 머리말: 작은 이름표 + 제목. 모양은 안마다 다르다 */

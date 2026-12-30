@@ -255,7 +255,7 @@ export const CoupleDoodle = ({ className }: { className?: string }) => (
 /* 구역 머리말 위에 놓는 작은 그림                                      */
 /* ------------------------------------------------------------------ */
 
-export type DoodleIconName = 'letter' | 'calendar' | 'pin' | 'camera' | 'check' | 'gift';
+export type DoodleIconName = 'letter' | 'calendar' | 'pin' | 'camera' | 'check' | 'gift' | 'note';
 
 const ICONS: Record<DoodleIconName, { tint: React.ReactNode; lines: string }> = {
   letter: {
@@ -283,6 +283,11 @@ const ICONS: Record<DoodleIconName, { tint: React.ReactNode; lines: string }> = 
   gift: {
     tint: <rect fill={TINT.pink} x="12" y="24" width="30" height="19" />,
     lines: 'M8 20 L40 20 L40 40 L8 40 Z M24 20 L24 40 M24 20 C17 9 8 14 24 20 C40 14 31 9 24 20',
+  },
+  // 말풍선 (방명록)
+  note: {
+    tint: <rect fill={TINT.yellow} x="13" y="14" width="30" height="20" />,
+    lines: 'M8 9 L40 9 L40 31 L23 31 L14 40 L15 31 L8 31 Z M15 17 L33 17 M15 23 L27 23',
   },
 };
 

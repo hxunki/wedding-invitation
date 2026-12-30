@@ -37,6 +37,7 @@ const GallerySection = dynamic(() => import('./sections/GallerySection'), {
 const InvitationSection = dynamic(() => import('./sections/InvitationSection'));
 const RsvpSection = dynamic(() => import('./sections/RsvpSection'));
 const AccountSection = dynamic(() => import('./sections/AccountSection'));
+const GuestbookSection = dynamic(() => import('./sections/GuestbookSection'));
 const Footer = dynamic(() => import('./sections/Footer'));
 
 /* 휴대폰 브라우저의 주소창 색 (적지 않은 안은 app/layout.tsx 의 기본값인 검정) */
@@ -56,6 +57,7 @@ export default function InvitationPage({ design }: InvitationPageProps) {
   // 갤러리 위치 설정
   const galleryPosition = weddingConfig.gallery.position || 'middle';
   const showRsvp = weddingConfig.rsvp?.enabled ?? true;
+  const showGuestbook = weddingConfig.guestbook?.enabled ?? false;
 
   // 휴대폰 브라우저의 주소창 색을 디자인 바탕색에 맞춘다 (기본값은 1안의 검정)
   useEffect(() => {
@@ -88,6 +90,10 @@ export default function InvitationPage({ design }: InvitationPageProps) {
 
     sections.push('account'); // AccountSection
 
+    if (showGuestbook) {
+      sections.push('guestbook'); // GuestbookSection
+    }
+
     if (galleryPosition === 'bottom') {
       sections.push('gallery-bottom'); // GallerySection (bottom)
     }
@@ -99,7 +105,7 @@ export default function InvitationPage({ design }: InvitationPageProps) {
     });
 
     return colorMap;
-  }, [galleryPosition, showRsvp]);
+  }, [galleryPosition, showRsvp, showGuestbook]);
 
   return (
     <DesignContext.Provider value={design}>
@@ -118,6 +124,7 @@ export default function InvitationPage({ design }: InvitationPageProps) {
               ...(galleryPosition === 'middle' ? [{ name: 'gallery', node: <GallerySection /> }] : []),
               ...(showRsvp ? [{ name: 'rsvp', node: <RsvpSection /> }] : []),
               { name: 'account', node: <AccountSection /> },
+              ...(showGuestbook ? [{ name: 'guestbook', node: <GuestbookSection /> }] : []),
               ...(galleryPosition === 'bottom' ? [{ name: 'gallery', node: <GallerySection /> }] : []),
               { name: 'footer', node: <Footer /> },
             ]}
@@ -131,6 +138,7 @@ export default function InvitationPage({ design }: InvitationPageProps) {
             {galleryPosition === 'middle' && <GallerySection bgColor={sectionColorMap['gallery-middle']} />}
             {showRsvp && <RsvpSection bgColor={sectionColorMap['rsvp']} />}
             <AccountSection bgColor={sectionColorMap['account']} />
+            {showGuestbook && <GuestbookSection bgColor={sectionColorMap['guestbook']} />}
             {galleryPosition === 'bottom' && <GallerySection bgColor={sectionColorMap['gallery-bottom']} />}
             <Footer />
           </>

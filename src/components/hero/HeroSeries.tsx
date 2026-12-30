@@ -23,6 +23,7 @@ const HeroSeries = () => {
   const bgm = useBgm();
 
   const showRsvp = weddingConfig.rsvp?.enabled ?? true;
+  const showGuestbook = weddingConfig.guestbook?.enabled ?? false;
   const galleryPosition = weddingConfig.gallery.position || 'middle';
 
   // 아래에 실제로 나오는 구역 순서와 같아야 "○화" 번호가 맞는다 (src/components/InvitationPage.tsx)
@@ -33,6 +34,7 @@ const HeroSeries = () => {
     ...(galleryPosition === 'middle' ? [{ section: 'Gallery', name: '우리의 순간' }] : []),
     ...(showRsvp ? [{ section: 'R.S.V.P.', name: '참석 여부' }] : []),
     { section: 'With Heart', name: '마음 전하실 곳' },
+    ...(showGuestbook ? [{ section: 'Guestbook', name: '방명록' }] : []),
     ...(galleryPosition === 'bottom' ? [{ section: 'Gallery', name: '우리의 순간' }] : []),
   ];
 

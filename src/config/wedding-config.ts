@@ -218,6 +218,11 @@ export const weddingConfig = {
     showMealOption: true, // 참석 창에서 식사 여부도 물을지
   },
 
+  // 방명록 (글은 참석 답과 같은 구글 시트의 "방명록" 탭에 쌓인다)
+  guestbook: {
+    enabled: true, // 방명록 구역 표시 여부
+  },
+
   // 배경음악
   // public/audio 폴더에 음원 파일을 넣으면 오른쪽 위에 "음악 켜기" 버튼이 생긴다.
   // (파일이 없으면 버튼이 나오지 않는다. 자세한 안내는 public/audio/README.txt)

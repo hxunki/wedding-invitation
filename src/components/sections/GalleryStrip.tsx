@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Image from 'next/image';
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { ChevronLeftIcon, ChevronRightIcon } from '../ui';
 
 interface GalleryStripProps {
   images: string[];
@@ -13,44 +14,81 @@ interface GalleryStripProps {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/* 세로로 이만큼 내리면 필름이 1만큼 옆으로 간다 (작을수록 빨리 넘어간다) */
-const SCROLL_PER_PIXEL = 0.8;
-
 /*
  * 컨셉 F · 필름 스트립 갤러리
- * 이 구역에 들어오면 화면이 잠시 붙고, 아래로 내리는 만큼 필름 띠가 옆으로 흘러간다.
- * 마지막 사진까지 지나가면 다시 아래로 내려간다.
+ * 필름 띠를 손가락으로 옆으로 밀어 넘긴다. 위아래로 내리는 것은 막지 않으므로
+ * 사진을 다 보지 않아도 바로 아래로 내려갈 수 있다.
+ * (마우스는 누른 채 끌거나, 아래 화살표를 누른다)
  */
 const GalleryStrip = ({ images, onOpen }: GalleryStripProps) => {
   const track = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  // 필름 띠가 옆으로 움직여야 하는 전체 거리(px)
-  const travelRef = useRef(0);
-  const [travel, setTravel] = useState(0);
   const [index, setIndex] = useState(0);
+  // 마우스로 끄는 중인지 (끈 뒤에는 사진이 눌리지 않게 한다)
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
 
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] });
-  const x = useTransform(scrollYProgress, (value) => -value * travelRef.current);
+  const { scrollXProgress } = useScroll({ container: rail });
 
-  useMotionValueEvent(scrollYProgress, 'change', (value) =>
+  useMotionValueEvent(scrollXProgress, 'change', (value) =>
     setIndex(Math.round(Math.min(Math.max(value, 0), 1) * (images.length - 1)))
   );
 
-  useEffect(() => {
-    const measure = () => {
-      if (!stage.current || !strip.current) return;
-      const next = Math.max(0, strip.current.scrollWidth - stage.current.clientWidth);
-      travelRef.current = next;
-      setTravel(next);
-    };
+  /* 사진 한 컷에서 다음 컷까지의 거리 */
+  const step = () => {
+    const cells = strip.current?.children;
+    if (!cells || cells.length < 2) return 0;
+    return (cells[1] as HTMLElement).offsetLeft - (cells[0] as HTMLElement).offsetLeft;
+  };
 
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (stage.current) observer.observe(stage.current);
-    if (strip.current) observer.observe(strip.current);
-    return () => observer.disconnect();
-  }, [images.length]);
+  // 화살표를 연달아 눌러도 한 컷씩 정확히 넘어가도록, 방금 가려던 컷을 기억해 둔다
+  const aim = useRef<{ order: number; at: number } | null>(null);
+
+  const move = (by: number) => {
+    const from = aim.current && Date.now() - aim.current.at < 700 ? aim.current.order : index;
+    const next = Math.min(Math.max(from + by, 0), images.length - 1);
+    aim.current = { order: next, at: Date.now() };
+    rail.current?.scrollTo({ left: next * step(), behavior: 'smooth' });
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !rail.current) return;
+    drag.current = { x: event.clientX, left: rail.current.scrollLeft, moved: false };
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current;
+    const el = rail.current;
+    if (!state || !el) return;
+
+    const moved = event.clientX - state.x;
+    if (!state.moved) {
+      if (Math.abs(moved) < 6) return;
+      state.moved = true;
+      el.setPointerCapture(event.pointerId);
+      el.dataset.dragging = 'true';
+    }
+    el.scrollLeft = state.left - moved;
+  };
+
+  const onPointerUp = () => {
+    const state = drag.current;
+    const el = rail.current;
+    drag.current = null;
+    if (!state?.moved || !el) return;
+
+    // 끌다가 놓은 자리에서 가장 가까운 컷으로 부드럽게 맞춘다
+    const size = step();
+    if (size) el.scrollTo({ left: Math.round(el.scrollLeft / size) * size, behavior: 'smooth' });
+    skipClick.current = true;
+    setTimeout(() => {
+      skipClick.current = false;
+    }, 0);
+    setTimeout(() => {
+      if (!drag.current) delete el.dataset.dragging;
+    }, 450);
+  };
 
   // 주소 끝에 #gallery 가 붙어 있으면 이 구역에서 시작한다 (후보 비교 페이지의 미리보기용).
   // 위쪽 구역들이 뒤늦게 자리를 잡으므로 몇 번 다시 맞추고, 사용자가 직접 움직이면 그만둔다.
@@ -77,19 +115,26 @@ const GalleryStrip = ({ images, onOpen }: GalleryStripProps) => {
   }, []);
 
   return (
-    <Track
-      ref={track}
-      id="gallery"
-      style={{ '--travel': `${Math.round(travel * SCROLL_PER_PIXEL)}px` } as React.CSSProperties}
-    >
-      <Stage ref={stage}>
-        <Head>
-          <span aria-hidden="true">Gallery</span>
-          <h2>우리의 순간</h2>
-        </Head>
+    <Track ref={track} id="gallery">
+      <Head>
+        <span aria-hidden="true">Gallery</span>
+        <h2>우리의 순간</h2>
+      </Head>
 
-        <Band>
-          <Strip ref={strip} style={{ x }}>
+      <Band>
+        <Rail
+          ref={rail}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onClickCapture={(event) => {
+            if (!skipClick.current) return;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          <Strip ref={strip}>
             {images.map((image, i) => (
               <Cell key={image}>
                 <FrameButton type="button" onClick={() => onOpen(i)} aria-label={`사진 ${i + 1} 크게 보기`}>
@@ -113,46 +158,43 @@ const GalleryStrip = ({ images, onOpen }: GalleryStripProps) => {
               </Cell>
             ))}
           </Strip>
-          <EdgeFade aria-hidden="true" />
-        </Band>
+        </Rail>
+        <EdgeFade aria-hidden="true" />
+      </Band>
 
-        <Foot>
-          <Counter aria-live="polite">
-            <b>{pad(index + 1)}</b>
-            <ProgressTrack aria-hidden="true">
-              <ProgressFill style={{ scaleX: scrollYProgress }} />
-            </ProgressTrack>
-            <span>{pad(images.length)}</span>
-          </Counter>
-          <Hint>아래로 내리면 필름이 넘어갑니다 · 사진을 누르면 크게 보입니다</Hint>
-        </Foot>
-      </Stage>
+      <Foot>
+        <Counter>
+          <Arrow type="button" onClick={() => move(-1)} disabled={index === 0} aria-label="이전 사진">
+            <ChevronLeftIcon size={16} />
+          </Arrow>
+          <b aria-live="polite">{pad(index + 1)}</b>
+          <ProgressTrack aria-hidden="true">
+            <ProgressFill style={{ scaleX: scrollXProgress }} />
+          </ProgressTrack>
+          <span>{pad(images.length)}</span>
+          <Arrow
+            type="button"
+            onClick={() => move(1)}
+            disabled={index === images.length - 1}
+            aria-label="다음 사진"
+          >
+            <ChevronRightIcon size={16} />
+          </Arrow>
+        </Counter>
+        <Hint>옆으로 밀면 필름이 넘어갑니다 · 사진을 누르면 크게 보입니다</Hint>
+      </Foot>
     </Track>
   );
 };
 
-/* 이 높이만큼 스크롤하는 동안 필름이 옆으로 흐른다 */
+/* 화면을 붙잡지 않는 보통 구역 */
 const Track = styled.div`
   position: relative;
-  height: calc(100vh + var(--travel, 0px));
-  height: calc(100svh + var(--travel, 0px));
-  background-color: #050505;
-  counter-increment: scene;
-`;
-
-const Stage = styled.div`
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
+  padding: 5.5rem 0 5rem;
   background-color: #050505;
   color: #fff;
   text-align: center;
+  counter-increment: scene;
 `;
 
 const Head = styled.header`
@@ -187,7 +229,31 @@ const Band = styled.div`
   margin-top: 2rem;
 `;
 
-const Strip = styled(motion.div)`
+/* 옆으로 미는 길 (세로로 내리는 것은 그대로 둔다) */
+const Rail = styled.div`
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    cursor: grab;
+  }
+
+  &[data-dragging='true'] {
+    scroll-snap-type: none;
+    cursor: grabbing;
+    user-select: none;
+  }
+`;
+
+const Strip = styled.div`
   /* 사진 한 컷의 크기 */
   --h: min(46vh, 22rem);
   --h: min(46svh, 22rem);
@@ -202,7 +268,6 @@ const Strip = styled(motion.div)`
   /* 첫 컷과 마지막 컷이 화면 가운데에 오도록 양 끝에 여백을 둔다 */
   padding: 1.5rem calc((min(100vw, 430px) - var(--w)) / 2) 2.375rem;
   background-color: #14110e;
-  will-change: transform;
 
   /* 위아래 필름 구멍 */
   &::before,
@@ -236,6 +301,7 @@ const Strip = styled(motion.div)`
 const Cell = styled.div`
   position: relative;
   flex: 0 0 var(--w);
+  scroll-snap-align: center;
 `;
 
 const FrameButton = styled.button`
@@ -248,7 +314,7 @@ const FrameButton = styled.button`
   border-radius: 2px;
   background-color: #26211c;
   overflow: hidden;
-  cursor: pointer;
+  cursor: inherit;
 
   img {
     filter: saturate(0.92) contrast(1.03);
@@ -297,6 +363,39 @@ const Counter = styled.div`
   b {
     font-weight: var(--w-strong);
     color: var(--ink);
+  }
+`;
+
+const Arrow = styled.button`
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+
+  &:first-child {
+    margin-right: 0.375rem;
+  }
+
+  &:last-child {
+    margin-left: 0.375rem;
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      border-color: var(--ink-faint);
+    }
   }
 `;
 

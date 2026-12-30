@@ -2,7 +2,14 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
-import { PrimaryButton, Reveal, Section, SectionHeading, SectionTone, useToast } from '../ui';
+import {
+  PrimaryButton,
+  Reveal,
+  Section,
+  SectionHeading,
+  SectionTone,
+  useToast,
+} from '../ui';
 import { BottomSheet, Counter, ErrorText, Field, Form, Input, Label, Note, Submit, TextArea } from '../sheet';
 
 interface GuestbookSectionProps {
@@ -42,6 +49,67 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
   const [website, setWebsite] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 지금 맨 앞에 보이는 카드의 순서 (0부터)
+  const [index, setIndex] = useState(0);
+  // 마우스로 끌고 있는 동안의 시작 위치
+  const drag = useRef<{ x: number; left: number } | null>(null);
+
+  /** 카드 줄이 지금 몇 번째 카드를 보여 주고 있는지 */
+  const nearest = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail || rail.children.length === 0) return 0;
+
+    // 끝까지 밀었으면 마지막 카드다 (마지막 카드는 왼쪽 끝까지 오지 못한다)
+    if (rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 2) return rail.children.length - 1;
+
+    const origin = rail.getBoundingClientRect().left;
+    let best = 0;
+    let gap = Infinity;
+    Array.from(rail.children).forEach((card, order) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - origin);
+      if (distance < gap) {
+        gap = distance;
+        best = order;
+      }
+    });
+    return best;
+  }, []);
+
+  /** 몇 번째 카드로 옮긴다 (화살표 단추, 마우스로 끌다 놓았을 때) */
+  const goTo = useCallback((order: number) => {
+    const rail = railRef.current;
+    if (!rail) return;
+
+    const card = rail.children[Math.max(0, Math.min(rail.children.length - 1, order))];
+    if (!card) return;
+
+    const left = card.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft;
+    rail.scrollTo({ left, behavior: 'smooth' });
+  }, []);
+
+  // 마우스는 손가락처럼 밀 수 없어서, 누른 채 끌면 카드 줄이 따라오게 한다
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.dataset.dragging = 'true';
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    event.currentTarget.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    const moved = drag.current.x - event.clientX;
+    drag.current = null;
+    delete event.currentTarget.dataset.dragging;
+
+    // 조금이라도 분명히 끌었으면 그 방향의 다음 카드로, 아니면 제자리로
+    if (Math.abs(moved) > 40) goTo(index + (moved > 0 ? 1 : -1));
+    else goTo(index);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -109,7 +177,16 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
       <Reveal>
         {items && items.length > 0 ? (
           <>
-            <Rail ref={railRef} data-no-tap="true" data-single={items.length === 1}>
+            <Rail
+              ref={railRef}
+              data-no-tap="true"
+              data-single={items.length === 1}
+              onScroll={() => !drag.current && setIndex(nearest())}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+            >
               {items.map((item, index) => (
                 <Card key={`${item.at}-${item.name}-${index}`}>
                   <p>{item.message}</p>
@@ -120,7 +197,7 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
                 </Card>
               ))}
             </Rail>
-            {items.length > 1 && <Hint>옆으로 밀어 {items.length}개의 글을 볼 수 있어요</Hint>}
+            {items.length > 1 && <Hint>옆으로 넘기면 다른 글도 볼 수 있어요</Hint>}
           </>
         ) : (
           <Empty>{items ? '첫 번째 축하 글의 주인공이 되어 주세요.' : '글을 불러오는 중입니다…'}</Empty>
@@ -235,6 +312,22 @@ const Rail = styled.div`
 
   &[data-single='true'] > * {
     flex-basis: 100%;
+  }
+
+  /* 마우스로 끌 수 있다 (손가락은 원래대로 민다) */
+  @media (hover: hover) and (pointer: fine) {
+    cursor: grab;
+
+    &[data-single='true'] {
+      cursor: auto;
+    }
+  }
+
+  /* 끄는 동안에는 자석처럼 붙는 동작을 끄고, 글자가 선택되지 않게 한다 */
+  &[data-dragging='true'] {
+    scroll-snap-type: none;
+    cursor: grabbing;
+    user-select: none;
   }
 `;
 

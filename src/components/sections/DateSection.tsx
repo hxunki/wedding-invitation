@@ -3,356 +3,327 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { HeartIcon, Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface DateSectionProps {
-  bgColor?: 'white' | 'beige';
+  bgColor?: SectionTone;
 }
 
+type Weekend = 'sun' | 'sat' | undefined;
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
 const DateSection = ({ bgColor = 'white' }: DateSectionProps) => {
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-  
+  const { year, month, day, hour, minute } = weddingConfig.date;
+
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  } | null>(null);
   const [isWeddingPassed, setIsWeddingPassed] = useState(false);
-  
-  // 달력 생성 로직
-  const generateCalendar = () => {
-    const { year, month, day } = weddingConfig.date;
-    
-    // 해당 월의 첫째 날과 마지막 날 계산
-    const firstDay = new Date(year, month - 1, 1);
-    const lastDay = new Date(year, month, 0);
-    const startDayOfWeek = firstDay.getDay(); // 0 = 일요일, 1 = 월요일, ...
-    const daysInMonth = lastDay.getDate();
-    
-    const calendarDays = [];
-    
-    // 첫 주의 빈 칸들 추가
-    for (let i = 0; i < startDayOfWeek; i++) {
-      calendarDays.push(<div key={`empty-${i}`}></div>);
-    }
-    
-    // 실제 날짜들 추가
-    for (let date = 1; date <= daysInMonth; date++) {
-      const currentDate = new Date(year, month - 1, date);
-      const dayOfWeek = currentDate.getDay();
-      const isWeddingDay = date === day;
-      
-      let weekendType: string | undefined;
-      if (dayOfWeek === 0) weekendType = 'sun';
-      else if (dayOfWeek === 6) weekendType = 'sat';
-      
-      if (isWeddingDay) {
-        calendarDays.push(
-          <WeddingDay key={date}>{date}</WeddingDay>
-        );
-      } else {
-        calendarDays.push(
-          <Day key={date} $isWeekend={weekendType}>
-            {date}
-          </Day>
-        );
-      }
-    }
-    
-    return calendarDays;
-  };
-  
+
+  // 달력 칸 생성: 첫 주 앞쪽 빈 칸 + 1일부터 말일까지
+  const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const calendarCells: (number | null)[] = [
+    ...Array.from({ length: firstDayOfWeek }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ];
+
   useEffect(() => {
     const calculateTimeLeft = () => {
-      const weddingDate = new Date(
-        weddingConfig.date.year,
-        weddingConfig.date.month - 1,
-        weddingConfig.date.day,
-        weddingConfig.date.hour,
-        weddingConfig.date.minute
-      );
-      
-      const now = new Date();
-      const difference = weddingDate.getTime() - now.getTime();
-      
+      const weddingDate = new Date(year, month - 1, day, hour, minute);
+      const difference = weddingDate.getTime() - Date.now();
+
       if (difference > 0) {
-        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((difference / 1000 / 60) % 60);
-        const seconds = Math.floor((difference / 1000) % 60);
-        
-        setTimeLeft({ days, hours, minutes, seconds });
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60),
+        });
         setIsWeddingPassed(false);
       } else {
-        // 결혼식이 지났음
         setIsWeddingPassed(true);
       }
     };
-    
+
     calculateTimeLeft();
     const timer = setInterval(calculateTimeLeft, 1000);
-    
+
     return () => clearInterval(timer);
-  }, []);
+  }, [year, month, day, hour, minute]);
+
+  const countdownItems = [
+    { label: 'Days', value: timeLeft ? String(timeLeft.days) : '–' },
+    { label: 'Hours', value: timeLeft ? pad(timeLeft.hours) : '–' },
+    { label: 'Min', value: timeLeft ? pad(timeLeft.minutes) : '–' },
+    { label: 'Sec', value: timeLeft ? pad(timeLeft.seconds) : '–' },
+  ];
 
   return (
-    <DateSectionContainer $bgColor={bgColor}>
-      <SectionTitle>일정</SectionTitle>
-      
-      <CalendarCard>
-        <CalendarHeader>
-          <span>{weddingConfig.date.year}년 {weddingConfig.date.month}월</span>
-          <div>
-            <button aria-label="이전 달"><i className="fas fa-chevron-left"></i></button>
-            <button aria-label="다음 달"><i className="fas fa-chevron-right"></i></button>
-          </div>
-        </CalendarHeader>
-        
-        <CalendarGrid>
-          <DayName $isWeekend="sun">일</DayName>
-          <DayName>월</DayName>
-          <DayName>화</DayName>
-          <DayName>수</DayName>
-          <DayName>목</DayName>
-          <DayName>금</DayName>
-          <DayName $isWeekend="sat">토</DayName>
-          
-          {generateCalendar()}
-        </CalendarGrid>
-      </CalendarCard>
-      
+    <Section $bgColor={bgColor}>
+      <SectionHeading eyebrow="Calendar" title="예식 일시" />
+
+      <Reveal>
+        <BigDate>
+          {year}. {pad(month)}. {pad(day)}
+        </BigDate>
+        <DateLine>{weddingConfig.main.date}</DateLine>
+      </Reveal>
+
+      <Reveal>
+        <CalendarCard>
+          <MonthLabel>{MONTHS[month - 1]}</MonthLabel>
+
+          <CalendarGrid>
+            {WEEKDAYS.map((name, index) => (
+              <DayName key={name} $isWeekend={index === 0 ? 'sun' : index === 6 ? 'sat' : undefined}>
+                {name}
+              </DayName>
+            ))}
+
+            {calendarCells.map((date, index) => {
+              if (date === null) return <span key={`empty-${index}`} />;
+
+              const dayOfWeek = index % 7;
+              const weekend: Weekend = dayOfWeek === 0 ? 'sun' : dayOfWeek === 6 ? 'sat' : undefined;
+
+              return date === day ? (
+                <WeddingDay key={date} aria-label={`${month}월 ${date}일 예식일`}>
+                  <span>{date}</span>
+                </WeddingDay>
+              ) : (
+                <Day key={date} $isWeekend={weekend}>
+                  {date}
+                </Day>
+              );
+            })}
+          </CalendarGrid>
+        </CalendarCard>
+      </Reveal>
+
       {!isWeddingPassed && (
-        <CountdownContainer>
-          <CountdownTitle>결혼까지 남은 시간</CountdownTitle>
-          
-          <CountdownWrapper>
-            <CountdownItem>
-              <CountdownValue>{timeLeft.days}</CountdownValue>
-              <CountdownLabel>일</CountdownLabel>
-            </CountdownItem>
-            <VerticalDivider />
-            <CountdownItem>
-              <CountdownValue>
-                {timeLeft.hours < 10 ? `0${timeLeft.hours}` : timeLeft.hours}
-              </CountdownValue>
-              <CountdownLabel>시간</CountdownLabel>
-            </CountdownItem>
-            <VerticalDivider />
-            <CountdownItem>
-              <CountdownValue>
-                {timeLeft.minutes < 10 ? `0${timeLeft.minutes}` : timeLeft.minutes}
-              </CountdownValue>
-              <CountdownLabel>분</CountdownLabel>
-            </CountdownItem>
-            <VerticalDivider />
-            <CountdownItem>
-              <CountdownValue>
-                {timeLeft.seconds < 10 ? `0${timeLeft.seconds}` : timeLeft.seconds}
-              </CountdownValue>
-              <CountdownLabel>초</CountdownLabel>
-            </CountdownItem>
-          </CountdownWrapper>
-        </CountdownContainer>
+        <Reveal>
+          <Countdown role="timer" aria-label="결혼식까지 남은 시간">
+            {countdownItems.map((item) => (
+              <CountdownItem key={item.label}>
+                <CountdownValue>{item.value}</CountdownValue>
+                <CountdownLabel>{item.label}</CountdownLabel>
+              </CountdownItem>
+            ))}
+          </Countdown>
+
+          <CountdownMessage>
+            {weddingConfig.invitation.groom.name}
+            <Heart>
+              <HeartIcon size={11} />
+            </Heart>
+            {weddingConfig.invitation.bride.name}의 결혼식이{' '}
+            <strong>{timeLeft ? timeLeft.days : '–'}일</strong> 남았습니다
+          </CountdownMessage>
+        </Reveal>
       )}
-      
-      <WeddingDate>
-        {weddingConfig.main.date}
-      </WeddingDate>
-    </DateSectionContainer>
+    </Section>
   );
 };
 
-const DateSectionContainer = styled.section<{ $bgColor: 'white' | 'beige' }>`
-  padding: 4rem 1.5rem;
-  text-align: center;
-  background-color: ${props => props.$bgColor === 'beige' ? '#F8F6F2' : 'white'};
+const BigDate = styled.p`
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 2.375rem;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: var(--ink);
 `;
 
-const SectionTitle = styled.h2`
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2rem;
-  font-weight: 500;
-  font-size: 1.5rem;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--secondary-color);
-  }
+const DateLine = styled.p`
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 `;
 
 const CalendarCard = styled.div`
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 22.5rem;
+  margin: 2.25rem auto 0;
+  padding: 1.5rem 1.125rem 1.25rem;
+  background-color: var(--surface);
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
 `;
 
-const CalendarHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+const MonthLabel = styled.p`
   margin-bottom: 1rem;
-  
-  button {
-    border: none;
-    background: none;
-    color: #999;
-    cursor: pointer;
-    padding: 0.5rem;
-    
-    &:hover {
-      color: #333;
-    }
-  }
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
 `;
 
 const CalendarGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 0.5rem;
+  row-gap: 0.25rem;
   text-align: center;
 `;
 
-const DayName = styled.div<{ $isWeekend?: string }>`
-  color: ${props => 
-    props.$isWeekend === 'sun' ? '#e57373' : 
-    props.$isWeekend === 'sat' ? '#64b5f6' : 
-    'inherit'
-  };
-  font-size: 0.875rem;
-  margin-bottom: 0.5rem;
+const weekendColor = (weekend: Weekend) =>
+  weekend === 'sun' ? 'var(--rose)' : weekend === 'sat' ? 'var(--sat)' : 'inherit';
+
+const DayName = styled.div<{ $isWeekend?: Weekend }>`
+  padding-bottom: 0.625rem;
+  margin-bottom: 0.375rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.75rem;
+  color: ${(props) => (props.$isWeekend ? weekendColor(props.$isWeekend) : 'var(--ink-faint)')};
+
+  [data-design='doodle'] & {
+    font-size: 0.9375rem;
+  }
 `;
 
-const Day = styled.div<{ $isWeekend?: string }>`
-  color: ${props => 
-    props.$isWeekend === 'sun' ? '#e57373' : 
-    props.$isWeekend === 'sat' ? '#64b5f6' : 
-    'inherit'
-  };
-  padding: 0.5rem 0;
-  font-size: 0.875rem;
+const Day = styled.div<{ $isWeekend?: Weekend }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.375rem;
+  font-size: 0.9375rem;
+  font-weight: var(--w-strong);
+  color: ${(props) => (props.$isWeekend ? weekendColor(props.$isWeekend) : 'var(--ink)')};
 `;
 
 const WeddingDay = styled.div`
-  background-color: var(--secondary-color);
-  color: white;
-  border-radius: 50%;
-  width: 2rem;
-  height: 2rem;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto;
-  font-size: 0.875rem;
-`;
+  height: 2.375rem;
 
-const CountdownContainer = styled.div`
-  margin: 2rem 0;
-  width: 100%;
-  
-  @media (max-width: 600px) {
-    overflow-x: none;
+  span {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.9375rem;
+    font-weight: var(--w-strong);
+  }
+
+  /* 2안: 형광펜으로 칠하고 펜으로 동그라미 */
+  [data-design='doodle'] & span {
+    border: 2px solid var(--ink);
+    border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+    background-color: var(--accent-soft);
+    color: var(--ink);
+    rotate: -6deg;
+  }
+
+  /* 예식일을 은은하게 감싸는 물결 */
+  &::before {
+    content: '';
+    position: absolute;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    animation: ring 2.6s ease-out infinite;
+  }
+
+  @keyframes ring {
+    0% { transform: scale(1); opacity: 0.55; }
+    70%, 100% { transform: scale(1.55); opacity: 0; }
   }
 `;
 
-const CountdownTitle = styled.h3`
-  font-size: 1.25rem;
-  margin-bottom: 1.5rem;
-  font-weight: 500;
-`;
-
-const CountdownWrapper = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: fit-content;
-  margin: 0 auto;
-  
-  @media (max-width: 400px) {
-    transform: scale(0.95);
-    transform-origin: center center;
-  }
-
-  @media (max-width: 370px) {
-    transform: scale(0.8);
-    transform-origin: center center;
-  }
-
-  @media (max-width: 340px) {
-    transform: scale(0.65);
-    transform-origin: center center;
-  }
-  
-  @media (max-width: 300px) {
-    transform: scale(0.5);
-    transform-origin: center center;
-  }
+const Countdown = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  max-width: 22.5rem;
+  margin: 1.5rem auto 0;
 `;
 
 const CountdownItem = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 1rem;
-  
-  @media (max-width: 480px) {
-    padding: 0 0.75rem;
-  }
+  justify-content: center;
+  padding: 0.9375rem 0 0.8125rem;
+  background-color: var(--surface);
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
 `;
 
 const CountdownValue = styled.div`
-  font-size: 2rem;
-  font-weight: 500;
-  color: var(--secondary-color);
-  font-family: 'Courier New', monospace;
-  min-width: 3rem;
-  text-align: center;
-  display: inline-block;
-  
-  @media (max-width: 480px) {
-    font-size: 1.85rem;
-    min-width: 2.5rem;
-  }
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 1.625rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
 `;
 
 const CountdownLabel = styled.div`
-  font-size: 0.875rem;
-  color: var(--text-medium);
-  margin-top: 0.25rem;
-  white-space: nowrap;
-`;
+  margin-top: 0.375rem;
+  font-size: 0.625rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
 
-const VerticalDivider = styled.div`
-  height: 4.5rem;
-  width: 1px;
-  min-width: 1px;
-  flex-shrink: 0;
-  background-color: var(--secondary-color);
-  margin: 0 0.75rem;
-  opacity: 0.8;
-  
-  @media (max-width: 480px) {
-    height: 3.75rem;
-    margin: 0 0.25rem;
-    width: 0.5px;
+  [data-design='doodle'] & {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    margin-right: -0.12em;
+    color: var(--ink-soft);
   }
 `;
 
-const WeddingDate = styled.p`
-  font-size: 1.25rem;
-  margin-top: 2rem;
+const CountdownMessage = styled.p`
+  margin-top: 1.75rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+
+  /* 굵기를 올리면 8MB짜리 폰트 파일이 하나 더 내려받아지므로 색으로만 강조한다 */
+  strong {
+    font-weight: var(--w-strong);
+    color: var(--accent-deep);
+  }
+
+  /* 2안: 손글씨는 글자 폭이 넓어서, 한 줄에 들어가도록 조금 줄인다 */
+  [data-design='doodle'] & {
+    font-size: 0.84375rem;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
 `;
 
-export default DateSection; 
+const Heart = styled.span`
+  display: inline-flex;
+  margin: 0 0.375rem;
+  color: var(--rose);
+  vertical-align: 0.05em;
+`;
+
+export default DateSection;

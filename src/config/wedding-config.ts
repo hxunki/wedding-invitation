@@ -1,7 +1,7 @@
 const uniqueIdentifier = "JWK-WEDDING-TEMPLATE-V1";
 
 // 갤러리 레이아웃 타입 정의
-type GalleryLayout = "scroll" | "grid";
+type GalleryLayout = "strip" | "scroll" | "grid";
 type GalleryPosition = "middle" | "bottom";
 
 interface GalleryConfig {
@@ -40,6 +40,34 @@ interface VenueConfig {
   brideShuttle?: ShuttleInfo; // 추가
 }
 
+// ─────────────────────────────────────────────────────────────
+// 예식 날짜와 시각 — 여기 한 곳만 고치면 됩니다.
+// 첫 화면의 날짜 문구, 달력, 남은 시간이 모두 이 값을 따라 바뀝니다.
+// (시각은 24시간 기준: 오후 2시 30분이면 hour 14, minute 30)
+// ─────────────────────────────────────────────────────────────
+const WEDDING_DATE = {
+  year: 2030,
+  month: 3,
+  day: 31,
+  hour: 14,
+  minute: 30,
+};
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+const weekdayIndex = new Date(WEDDING_DATE.year, WEDDING_DATE.month - 1, WEDDING_DATE.day).getDay();
+
+// 예: "2030년 3월 31일 일요일 14시 30분" (정각이면 "분"은 적지 않는다)
+const weddingDateText =
+  `${WEDDING_DATE.year}년 ${WEDDING_DATE.month}월 ${WEDDING_DATE.day}일 ` +
+  `${["일", "월", "화", "수", "목", "금", "토"][weekdayIndex]}요일 ${WEDDING_DATE.hour}시` +
+  (WEDDING_DATE.minute ? ` ${WEDDING_DATE.minute}분` : "");
+
+// 예: "2030.03.31 SUN PM 02:30"
+const weddingDisplayDate =
+  `${WEDDING_DATE.year}.${pad2(WEDDING_DATE.month)}.${pad2(WEDDING_DATE.day)} ` +
+  `${["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][weekdayIndex]} ` +
+  `${WEDDING_DATE.hour < 12 ? "AM" : "PM"} ${pad2(WEDDING_DATE.hour % 12 || 12)}:${pad2(WEDDING_DATE.minute)}`;
+
 export const weddingConfig = {
   // 메타 정보
   meta: {
@@ -54,7 +82,7 @@ export const weddingConfig = {
   main: {
     title: "Love Wedding",
     image: "/images/main.jpeg",
-    date: "2030년 3월 31일 일요일 14시 30분",
+    date: weddingDateText, // 위의 WEDDING_DATE 에서 자동으로 만들어진다
     venue: "HM Wedding"
   },
 
@@ -66,12 +94,8 @@ export const weddingConfig = {
 
   // 결혼식 일정
   date: {
-    year: 2030,
-    month: 3,
-    day: 31,
-    hour: 12,
-    minute: 30,
-    displayDate: "2030.03.31 SUN PM 02:30",
+    ...WEDDING_DATE, // 파일 위쪽의 WEDDING_DATE 를 고친다
+    displayDate: weddingDisplayDate,
   },
 
   // 장소 정보
@@ -114,7 +138,7 @@ export const weddingConfig = {
 
   // 갤러리
   gallery: {
-    layout: "scroll" as GalleryLayout, // "scroll" 또는 "grid" 선택
+    layout: "strip" as GalleryLayout, // "strip"(필름 스트립: 내리면 사진이 옆으로 흐름), "scroll"(옆으로 넘기기), "grid"(바둑판) 중 선택
     position: "middle" as GalleryPosition, // "middle" (현재 위치) 또는 "bottom" (맨 하단) 선택
     images: [
       "/images/gallery/image2.jpeg",
@@ -184,6 +208,14 @@ export const weddingConfig = {
   rsvp: {
     enabled: false, // RSVP 섹션 표시 여부
     showMealOption: false, // 식사 여부 입력 옵션 표시 여부
+  },
+
+  // 배경음악
+  // public/audio 폴더에 음원 파일을 넣으면 오른쪽 위에 "음악 켜기" 버튼이 생긴다.
+  // (파일이 없으면 버튼이 나오지 않는다. 자세한 안내는 public/audio/README.txt)
+  music: {
+    src: "/audio/bgm.mp3", // 음원 파일 위치 (public 폴더 기준)
+    volume: 0.5, // 소리 크기: 0(무음) ~ 1(최대)
   },
 
   // 슬랙 알림 설정

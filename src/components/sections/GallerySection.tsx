@@ -1,640 +1,788 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import styled from 'styled-components';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import styled, { keyframes } from 'styled-components';
 import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  Reveal,
+  Section,
+  SectionHeading,
+  SectionTone,
+} from '../ui';
+import { useDesign } from '../design';
+import { DoodleHeart } from '../doodle/art';
+import GalleryStrip from './GalleryStrip';
 
 interface GallerySectionProps {
-  bgColor?: 'white' | 'beige';
+  bgColor?: SectionTone;
 }
 
-// SVG 화살표 아이콘 컴포넌트 추가
-const ArrowLeftIcon = styled(({ className }: { className?: string }) => (
-  <svg className={className} width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="14" cy="14" r="14" fill="none"/>
-    <path d="M17.5 7L11 14L17.5 21" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-))`
-  margin-left: -0.25rem;
-`;
-const ArrowRightIcon = styled(({ className }: { className?: string }) => (
-  <svg className={className} width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="14" cy="14" r="14" fill="none"/>
-    <path d="M10.5 7L17 14L10.5 21" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-))`
-  margin-right: -0.25rem;
-`;
-
-// 로딩 스피너 컴포넌트 추가
-const LoadingSpinner = styled.div`
-  width: 3rem;
-  height: 3rem;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  border-top-color: white;
-  animation: spin 1s ease-in-out infinite;
-  
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-`;
+const pad = (value: number) => String(value).padStart(2, '0');
 
 const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
   const [images, setImages] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // 스크롤 레이아웃에서 가운데에 와 있는 사진 번호
+  const [activeIndex, setActiveIndex] = useState(0);
+  // 확대 보기 중인 사진 번호 (-1 이면 닫힘)
+  const [expandedIndex, setExpandedIndex] = useState(-1);
+  const [isExpandedImageLoading, setIsExpandedImageLoading] = useState(false);
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [expandedImage, setExpandedImage] = useState<string | null>(null);
-  const [expandedImageIndex, setExpandedImageIndex] = useState<number>(-1);
-  const [isExpandedImageLoading, setIsExpandedImageLoading] = useState<boolean>(false);
   const overlayRef = useRef<HTMLDivElement>(null);
-  
-  // 갤러리 레이아웃 모드 (scroll 또는 grid)
-  const galleryLayout = weddingConfig.gallery.layout || 'scroll';
-  
-  // 디버깅을 위한 로그
-  console.log('Gallery Layout:', galleryLayout);
-  console.log('Wedding Config Gallery:', weddingConfig.gallery);
-  console.log('Gallery Layout from config:', weddingConfig.gallery.layout);
-  
+
+  // 2안(낙서 그림)은 필름 스트립 대신, 사진을 좌우로 한 장씩 넘겨 보는 방식을 쓴다
+  const design = useDesign();
+  const galleryLayout = design === 'doodle' ? 'scroll' : weddingConfig.gallery.layout || 'strip';
+  const isExpanded = expandedIndex >= 0;
+
+  // API에서 갤러리 이미지 목록 가져오기 (실패하면 설정 파일의 목록 사용)
   useEffect(() => {
-    // API에서 갤러리 이미지 목록 가져오기
     const fetchGalleryImages = async () => {
       try {
-        setIsLoading(true);
         const response = await fetch('/api/gallery');
-        
-        if (!response.ok) {
-          throw new Error('갤러리 이미지를 불러오는데 실패했습니다');
-        }
-        
+        if (!response.ok) throw new Error('갤러리 이미지를 불러오는데 실패했습니다');
+
         const data = await response.json();
-        
-        if (data.images && data.images.length > 0) {
-          setImages(data.images);
-        } else {
-          // API에서 이미지를 가져오지 못한 경우 기본 설정 사용
-          setImages(weddingConfig.gallery.images);
-        }
+        setImages(data.images && data.images.length > 0 ? data.images : weddingConfig.gallery.images);
       } catch (err) {
         console.error('갤러리 이미지 로드 오류:', err);
-        setError('이미지를 불러오는데 문제가 발생했습니다');
-        // 에러 발생 시 기본 설정 사용
         setImages(weddingConfig.gallery.images);
       } finally {
         setIsLoading(false);
       }
     };
-    
+
     fetchGalleryImages();
   }, []);
-  
-  // 브라우저 뒤로가기 처리
-  useEffect(() => {
-    if (expandedImage) {
-      // 이미지가 확대되었을 때 히스토리 항목 추가
-      window.history.pushState({ expandedImage: true }, "");
-      
-      // 뒤로가기 이벤트 리스너 추가
-      const handlePopState = (event: PopStateEvent) => {
-        if (expandedImage) {
-          setExpandedImage(null);
-          document.body.style.overflow = '';
-          event.preventDefault();
-        }
-      };
-      
-      window.addEventListener('popstate', handlePopState);
-      
-      // 컴포넌트 언마운트 시 리스너 제거
-      return () => {
-        window.removeEventListener('popstate', handlePopState);
-      };
-    }
-  }, [expandedImage]);
-  
-  // 터치 이벤트 처리
-  useEffect(() => {
-    let startX = 0;
-    let startY = 0;
-    
-    const handleTouchStart = (e: TouchEvent) => {
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    };
-    
-    const handleTouchEnd = (e: TouchEvent) => {
-      const endX = e.changedTouches[0].clientX;
-      const endY = e.changedTouches[0].clientY;
-      const deltaX = endX - startX;
-      const deltaY = endY - startY;
-      
-      // 수평 스와이프가 수직 스와이프보다 클 때만 이미지 변경
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
-        if (deltaX > 0) {
-          // 오른쪽 스와이프 - 이전 이미지
-          goToPreviousImage();
-        } else {
-          // 왼쪽 스와이프 - 다음 이미지
-          goToNextImage();
-        }
+
+  /* ---------------------------- 스크롤 레이아웃 ---------------------------- */
+
+  // 가로 스크롤 위치로부터 가운데 사진 번호 계산
+  const handleScroll = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const center = container.scrollLeft + container.clientWidth / 2;
+    let closest = 0;
+    let closestDistance = Infinity;
+
+    Array.from(container.children).forEach((child, index) => {
+      const element = child as HTMLElement;
+      // 맨 끝의 손글씨 쪽지는 사진이 아니므로 번호를 세지 않는다
+      if (element.dataset.note) return;
+      const distance = Math.abs(element.offsetLeft + element.offsetWidth / 2 - center);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest = index;
       }
-    };
-    
-    if (expandedImage && overlayRef.current) {
-      const overlay = overlayRef.current;
-      overlay.addEventListener('touchstart', handleTouchStart, { passive: true });
-      overlay.addEventListener('touchend', handleTouchEnd, { passive: true });
-      
-      return () => {
-        overlay.removeEventListener('touchstart', handleTouchStart);
-        overlay.removeEventListener('touchend', handleTouchEnd);
-      };
-    }
-  }, [expandedImage]);
+    });
 
-  const scrollLeft = () => {
-    if (scrollContainerRef.current) {
-      // 한 아이템 너비(250px) + 갭(1rem = 16px)만큼만 스크롤
-      scrollContainerRef.current.scrollBy({
-        left: -266,
-        behavior: 'smooth'
-      });
-    }
+    setActiveIndex(closest);
+  }, []);
+
+  const scrollToIndex = (index: number) => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const target = container.children[Math.max(0, Math.min(images.length - 1, index))] as
+      | HTMLElement
+      | undefined;
+    if (!target) return;
+
+    container.scrollTo({
+      left: target.offsetLeft - (container.clientWidth - target.offsetWidth) / 2,
+      behavior: 'smooth',
+    });
   };
 
-  const scrollRight = () => {
-    if (scrollContainerRef.current) {
-      // 한 아이템 너비(250px) + 갭(1rem = 16px)만큼만 스크롤
-      scrollContainerRef.current.scrollBy({
-        left: 266,
-        behavior: 'smooth'
-      });
-    }
-  };
+  /* ------------------------------ 확대 보기 ------------------------------ */
 
-  const handleImageClick = (image: string) => {
-    const imageIndex = images.indexOf(image);
-    setExpandedImage(image);
-    setExpandedImageIndex(imageIndex);
-    setIsExpandedImageLoading(true); // 이미지 로딩 시작
-    // 확대 이미지가 표시될 때 스크롤 방지
+  const openExpanded = (index: number) => {
+    setExpandedIndex(index);
+    setIsExpandedImageLoading(true);
     document.body.style.overflow = 'hidden';
   };
 
-  const goToPreviousImage = () => {
-    if (expandedImageIndex > 0) {
-      const newIndex = expandedImageIndex - 1;
-      setExpandedImageIndex(newIndex);
-      setExpandedImage(images[newIndex]);
-      setIsExpandedImageLoading(true); // 새 이미지 로딩 시작
-    }
-  };
-
-  const goToNextImage = () => {
-    if (expandedImageIndex < images.length - 1) {
-      const newIndex = expandedImageIndex + 1;
-      setExpandedImageIndex(newIndex);
-      setExpandedImage(images[newIndex]);
-      setIsExpandedImageLoading(true); // 새 이미지 로딩 시작
-    }
-  };
-
-  const handleCloseExpanded = () => {
-    setExpandedImage(null);
-    setExpandedImageIndex(-1);
-    setIsExpandedImageLoading(false); // 로딩 상태 리셋
-    // 확대 이미지가 닫힐 때 스크롤 허용
+  const closeExpanded = useCallback(() => {
+    setExpandedIndex(-1);
+    setIsExpandedImageLoading(false);
     document.body.style.overflow = '';
-    // 뒤로가기 히스토리 처리
+    // 열 때 쌓아 둔 히스토리 항목 정리
     if (window.history.state && window.history.state.expandedImage) {
       window.history.back();
     }
-  };
-  
-  // 키보드 이벤트 처리
+  }, []);
+
+  const goToPreviousImage = useCallback(() => {
+    if (expandedIndex <= 0) return;
+    setExpandedIndex(expandedIndex - 1);
+    setIsExpandedImageLoading(true);
+  }, [expandedIndex]);
+
+  const goToNextImage = useCallback(() => {
+    if (expandedIndex < 0 || expandedIndex >= images.length - 1) return;
+    setExpandedIndex(expandedIndex + 1);
+    setIsExpandedImageLoading(true);
+  }, [expandedIndex, images.length]);
+
+  // 브라우저(안드로이드) 뒤로가기로 확대 보기를 닫을 수 있게 처리
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (expandedImage) {
-        switch (event.key) {
-          case 'ArrowLeft':
-            event.preventDefault();
-            goToPreviousImage();
-            break;
-          case 'ArrowRight':
-            event.preventDefault();
-            goToNextImage();
-            break;
-          case 'Escape':
-            event.preventDefault();
-            handleCloseExpanded();
-            break;
-        }
+    if (!isExpanded) return;
+
+    window.history.pushState({ expandedImage: true }, '');
+
+    const handlePopState = () => {
+      setExpandedIndex(-1);
+      setIsExpandedImageLoading(false);
+      document.body.style.overflow = '';
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isExpanded]);
+
+  // 확대 보기: 좌우 스와이프
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!isExpanded || !overlay) return;
+
+    let startX = 0;
+    let startY = 0;
+
+    const handleTouchStart = (event: TouchEvent) => {
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    };
+
+    const handleTouchEnd = (event: TouchEvent) => {
+      const deltaX = event.changedTouches[0].clientX - startX;
+      const deltaY = event.changedTouches[0].clientY - startY;
+
+      // 수평 이동이 더 클 때만 사진 전환
+      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+        if (deltaX > 0) goToPreviousImage();
+        else goToNextImage();
       }
     };
 
+    overlay.addEventListener('touchstart', handleTouchStart, { passive: true });
+    overlay.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      overlay.removeEventListener('touchstart', handleTouchStart);
+      overlay.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [isExpanded, goToPreviousImage, goToNextImage]);
+
+  // 확대 보기: 키보드(←, →, Esc)와 마우스 휠
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    let lastWheelAt = 0;
     const handleWheel = (event: WheelEvent) => {
-      if (expandedImage) {
+      event.preventDefault();
+      // 트랙패드처럼 휠 이벤트가 연달아 들어와도 한 번에 한 장씩만 넘긴다
+      const now = Date.now();
+      if (now - lastWheelAt < 350) return;
+      lastWheelAt = now;
+
+      if (event.deltaY > 0) goToNextImage();
+      else if (event.deltaY < 0) goToPreviousImage();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        if (event.deltaY > 0) {
-          // 아래로 스크롤 - 다음 이미지
-          goToNextImage();
-        } else {
-          // 위로 스크롤 - 이전 이미지
-          goToPreviousImage();
-        }
+        goToPreviousImage();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToNextImage();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeExpanded();
       }
     };
 
-    if (expandedImage) {
-      document.addEventListener('keydown', handleKeyDown);
-      document.addEventListener('wheel', handleWheel, { passive: false });
-      return () => {
-        document.removeEventListener('keydown', handleKeyDown);
-        document.removeEventListener('wheel', handleWheel);
-      };
-    }
-  }, [expandedImage, expandedImageIndex, images]);
-  
-  // 확대된 이미지 로드 완료 핸들러
-  const handleExpandedImageLoad = () => {
-    setIsExpandedImageLoading(false);
-  };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('wheel', handleWheel);
+    };
+  }, [isExpanded, goToPreviousImage, goToNextImage, closeExpanded]);
 
-  // 확대된 이미지 로드 에러 핸들러
-  const handleExpandedImageError = () => {
-    setIsExpandedImageLoading(false);
-  };
-  
+  // 섹션이 사라질 때 스크롤 잠금이 남지 않도록
+  useEffect(
+    () => () => {
+      document.body.style.overflow = '';
+    },
+    []
+  );
+
+  /* -------------------------------- 렌더 -------------------------------- */
+
   if (isLoading) {
     return (
-      <GallerySectionContainer $bgColor={bgColor}>
-        <SectionTitle>갤러리</SectionTitle>
-        <LoadingContainer>이미지를 불러오는 중...</LoadingContainer>
-      </GallerySectionContainer>
+      <Section $bgColor={bgColor}>
+        <SectionHeading eyebrow="Gallery" title="우리의 순간" />
+        <Placeholder>사진을 불러오는 중입니다</Placeholder>
+      </Section>
     );
   }
-  
-  if (error || images.length === 0) {
+
+  if (images.length === 0) {
     return (
-      <GallerySectionContainer $bgColor={bgColor}>
-        <SectionTitle>갤러리</SectionTitle>
-        <ErrorContainer>
-          {error || '갤러리 이미지가 없습니다'}
-        </ErrorContainer>
-      </GallerySectionContainer>
+      <Section $bgColor={bgColor}>
+        <SectionHeading eyebrow="Gallery" title="우리의 순간" />
+        <Placeholder>갤러리 이미지가 없습니다</Placeholder>
+      </Section>
     );
   }
-  
+
+  const lightbox = isExpanded && (
+      <Lightbox ref={overlayRef} onClick={closeExpanded} aria-modal="true" role="dialog" aria-label="사진 크게 보기">
+        <LightboxTop onClick={(event) => event.stopPropagation()}>
+          <LightboxCounter>
+            {expandedIndex + 1} <i>/</i> {images.length}
+          </LightboxCounter>
+          <LightboxButton type="button" onClick={closeExpanded} aria-label="닫기">
+            <CloseIcon />
+          </LightboxButton>
+        </LightboxTop>
+
+        <LightboxStage>
+          {isExpandedImageLoading && <Spinner aria-hidden="true" />}
+          <LightboxImage key={images[expandedIndex]} $isLoading={isExpandedImageLoading}>
+            <Image
+              src={images[expandedIndex]}
+              alt={`확대된 웨딩 갤러리 이미지 ${expandedIndex + 1}`}
+              fill
+              sizes="100vw"
+              quality={90}
+              style={{ objectFit: 'contain' }}
+              draggable={false}
+              onContextMenu={(event) => event.preventDefault()}
+              onClick={(event) => event.stopPropagation()}
+              onLoad={() => setIsExpandedImageLoading(false)}
+              onError={() => setIsExpandedImageLoading(false)}
+            />
+          </LightboxImage>
+        </LightboxStage>
+
+        {expandedIndex > 0 && (
+          <LightboxNav
+            type="button"
+            $side="left"
+            onClick={(event) => {
+              event.stopPropagation();
+              goToPreviousImage();
+            }}
+            aria-label="이전 사진"
+          >
+            <ChevronLeftIcon size={22} />
+          </LightboxNav>
+        )}
+        {expandedIndex < images.length - 1 && (
+          <LightboxNav
+            type="button"
+            $side="right"
+            onClick={(event) => {
+              event.stopPropagation();
+              goToNextImage();
+            }}
+            aria-label="다음 사진"
+          >
+            <ChevronRightIcon size={22} />
+          </LightboxNav>
+        )}
+      </Lightbox>
+  );
+
+  // 스크롤 필름: 내리면 사진이 필름 띠처럼 옆으로 흐른다
+  // (이때는 설정 파일의 gallery.layout 값을 쓰지 않는다)
+  if (galleryLayout === 'strip') {
+    return (
+      <>
+        <GalleryStrip images={images} onOpen={openExpanded} />
+        {lightbox}
+      </>
+    );
+  }
+
   return (
-    <GallerySectionContainer $bgColor={bgColor}>
-      <SectionTitle>갤러리</SectionTitle>
-      
+    <Section $bgColor={bgColor} id="gallery">
+      <SectionHeading eyebrow="Gallery" title="우리의 순간" />
+
       {galleryLayout === 'grid' ? (
-        // 그리드 레이아웃
-        <GalleryGridContainer>
-          {images.map((image, index) => (
-            <GalleryGridCard key={index} onClick={() => handleImageClick(image)}>
-              <GalleryGridImageWrapper>
-                <GalleryNextImage 
+        <Reveal>
+          <GalleryGrid>
+            {images.map((image, index) => (
+              <GridItem
+                key={image}
+                type="button"
+                $featured={index % 5 === 0}
+                onClick={() => openExpanded(index)}
+                aria-label={`사진 ${index + 1} 크게 보기`}
+              >
+                <Image
                   src={image}
                   alt={`웨딩 갤러리 이미지 ${index + 1}`}
                   fill
-                  sizes="(max-width: 768px) calc(33.333vw - 1rem), calc(33.333vw - 2rem)"
+                  sizes="(max-width: 430px) 100vw, 430px"
                   quality={85}
-                  priority={index < 6}
+                  priority={index < 3}
                   style={{ objectFit: 'cover' }}
                   draggable={false}
-                  onContextMenu={e => e.preventDefault()}
+                  onContextMenu={(event) => event.preventDefault()}
                 />
-              </GalleryGridImageWrapper>
-            </GalleryGridCard>
-          ))}
-        </GalleryGridContainer>
-      ) : (
-        // 스크롤 레이아웃 (기존)
-        <GalleryContainer>
-          <GalleryButton onClick={scrollLeft} aria-label="이전 이미지들" className="left-button">
-            <ArrowLeftIcon />
-          </GalleryButton>
-          
-          <GalleryScrollContainer ref={scrollContainerRef}>
-            {images.map((image, index) => (
-              <GalleryCard key={index} onClick={() => handleImageClick(image)}>
-                <GalleryImageWrapper>
-                  <GalleryNextImage 
-                    src={image}
-                    alt={`웨딩 갤러리 이미지 ${index + 1}`}
-                    fill
-                    sizes="(max-width: 768px) 250px, 300px"
-                    quality={85}
-                    priority={index < 3}
-                    style={{ objectFit: 'cover' }}
-                    draggable={false}
-                    onContextMenu={e => e.preventDefault()}
-                  />
-                </GalleryImageWrapper>
-              </GalleryCard>
+              </GridItem>
             ))}
-          </GalleryScrollContainer>
-          
-          <GalleryButton onClick={scrollRight} aria-label="다음 이미지들" className="right-button">
-            <ArrowRightIcon />
-          </GalleryButton>
-        </GalleryContainer>
+          </GalleryGrid>
+        </Reveal>
+      ) : (
+        <Reveal>
+          <Carousel ref={scrollContainerRef} onScroll={handleScroll}>
+            {images.map((image, index) => (
+              <Slide
+                key={image}
+                type="button"
+                $active={index === activeIndex}
+                onClick={() => openExpanded(index)}
+                aria-label={`사진 ${index + 1} 크게 보기`}
+              >
+                <Image
+                  src={image}
+                  alt={`웨딩 갤러리 이미지 ${index + 1}`}
+                  fill
+                  sizes="(max-width: 430px) 66vw, 284px"
+                  quality={85}
+                  priority={index < 2}
+                  style={{ objectFit: 'cover' }}
+                  draggable={false}
+                  onContextMenu={(event) => event.preventDefault()}
+                />
+              </Slide>
+            ))}
+            {/* 2안: 마지막 사진 뒤에 손글씨 쪽지 한 장 */}
+            {design === 'doodle' && (
+              <EndNote data-note="true" aria-hidden="true">
+                <DoodleHeart />
+                <span>오래오래{'\n'}행복할게요!</span>
+              </EndNote>
+            )}
+          </Carousel>
+
+          <CarouselControls>
+            <ArrowButton
+              type="button"
+              onClick={() => scrollToIndex(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              aria-label="이전 사진"
+            >
+              <ChevronLeftIcon size={18} />
+            </ArrowButton>
+
+            <Counter aria-live="polite">
+              <b>{pad(activeIndex + 1)}</b>
+              <ProgressTrack aria-hidden="true">
+                <ProgressFill style={{ transform: `scaleX(${(activeIndex + 1) / images.length})` }} />
+              </ProgressTrack>
+              <span>{pad(images.length)}</span>
+            </Counter>
+
+            <ArrowButton
+              type="button"
+              onClick={() => scrollToIndex(activeIndex + 1)}
+              disabled={activeIndex === images.length - 1}
+              aria-label="다음 사진"
+            >
+              <ChevronRightIcon size={18} />
+            </ArrowButton>
+          </CarouselControls>
+
+          <Hint>사진을 누르면 크게 볼 수 있습니다</Hint>
+        </Reveal>
       )}
 
-      {expandedImage && (
-        <ExpandedImageOverlay 
-          ref={overlayRef} 
-          onClick={handleCloseExpanded}
-          aria-modal="true"
-          role="dialog"
-        >
-          <ExpandedImageContainer onClick={e => e.stopPropagation()}>
-            {isExpandedImageLoading && (
-              <LoadingSpinnerContainer>
-                <LoadingSpinner />
-              </LoadingSpinnerContainer>
-            )}
-            <ExpandedImageWrapper $isLoading={isExpandedImageLoading}>
-              <Image 
-                src={expandedImage}
-                alt="확대된 웨딩 갤러리 이미지"
-                fill
-                sizes="90vw"
-                quality={90}
-                style={{ objectFit: 'contain', background: 'transparent' }}
-                draggable={false}
-                onContextMenu={e => e.preventDefault()}
-                onLoad={handleExpandedImageLoad}
-                onError={handleExpandedImageError}
-              />
-            </ExpandedImageWrapper>
-            <CloseButton onClick={handleCloseExpanded} aria-label="닫기">×</CloseButton>
-          </ExpandedImageContainer>
-        </ExpandedImageOverlay>
-      )}
-    </GallerySectionContainer>
+      {lightbox}
+    </Section>
   );
 };
 
-const GallerySectionContainer = styled.section<{ $bgColor: 'white' | 'beige' }>`
-  padding: 4rem 1.5rem;
-  text-align: center;
-  background-color: ${props => props.$bgColor === 'beige' ? '#F8F6F2' : 'white'};
+const Placeholder = styled.div`
+  padding: 3rem 1rem;
+  font-size: 0.875rem;
+  color: var(--ink-faint);
 `;
 
-const SectionTitle = styled.h2`
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2rem;
-  font-weight: 500;
-  font-size: 1.5rem;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--secondary-color);
-  }
-`;
+/* ---------------------------- 스크롤 레이아웃 ---------------------------- */
 
-const GalleryContainer = styled.div`
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
-  
-  .left-button {
-    position: absolute;
-    left: -0.25rem;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-  }
-  
-  .right-button {
-    position: absolute;
-    right: -0.25rem;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-  }
-`;
+const Carousel = styled.div`
+  /* 사진 한 장의 너비 (화면 너비 기준, 양옆 사진이 살짝 보이도록) */
+  --slide: min(66vw, 17.75rem);
+  --gap: 0.75rem;
 
-const GalleryScrollContainer = styled.div`
   display: flex;
+  align-items: center;
+  gap: var(--gap);
+  /* 섹션 좌우 여백을 뚫고 화면 끝까지 사진이 이어지도록 */
+  margin: 0 -1.75rem;
+  padding: 0.75rem 0;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  gap: 1rem;
-  padding: 1rem 0.5rem;
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-  
-  /* 좌우 패딩을 추가하여 끝 아이템이 중앙에 오도록 설정 */
-  padding-left: calc(50% - 125px);
-  padding-right: calc(50% - 125px);
-  
+  -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
   &::-webkit-scrollbar {
-    display: none;  /* Chrome, Safari, Opera */
+    display: none;
+  }
+
+  /* 첫 장과 마지막 장도 가운데에 올 수 있도록 양 끝에 빈 칸을 둔다 */
+  &::before,
+  &::after {
+    content: '';
+    flex: 0 0 calc((100% - var(--slide)) / 2 - var(--gap));
+  }
+
+  @media (max-width: 360px) {
+    margin: 0 -1.25rem;
+  }
+
+  /* 2안: 삐뚤게 붙인 사진의 모서리가 잘리지 않도록 위아래를 넉넉히 둔다 */
+  [data-design='doodle'] & {
+    --slide: min(70vw, 18.5rem);
+    --gap: 1.125rem;
+    padding: 1.5rem 0;
   }
 `;
 
-const GalleryCard = styled.div`
-  scroll-snap-align: center;
-  flex: 0 0 auto;
-  width: 250px;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-  overflow: hidden;
-  transition: transform 0.3s ease;
-  cursor: pointer;
-  
-  &:hover {
-    transform: translateY(-5px);
-  }
-`;
-
-const GalleryImageWrapper = styled.div`
+const Slide = styled.button<{ $active: boolean }>`
   position: relative;
-  width: 100%;
-  padding-bottom: 100%; /* 1:1 비율 (정사각형) */
-`;
-
-const GalleryNextImage = styled(Image)`
-  border-radius: 8px;
-  transition: transform 0.3s;
-  
-  &:hover {
-    transform: scale(1.05);
-  }
-`;
-
-const GalleryButton = styled.button`
-  background-color: var(--secondary-color);
-  color: white;
+  flex: 0 0 var(--slide);
+  aspect-ratio: 3 / 4;
+  padding: 0;
   border: none;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: var(--radius-img);
+  background-color: var(--line);
+  overflow: hidden;
   cursor: pointer;
-  opacity: 0.9;
-  transition: all 0.3s ease;
-  z-index: 2;
-  font-size: 2rem;
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-  
-  &:hover {
+  scroll-snap-align: center;
+  /* 가운데 사진만 또렷하게, 양옆은 살짝 물러나 보이게 */
+  transform: scale(${(props) => (props.$active ? 1 : 0.94)});
+  opacity: ${(props) => (props.$active ? 1 : 0.55)};
+  box-shadow: ${(props) => (props.$active ? '0 14px 34px rgba(44, 40, 37, 0.16)' : 'none')};
+  transition: transform 0.5s var(--ease), opacity 0.5s var(--ease), box-shadow 0.5s var(--ease);
+
+  /* 2안: 펜으로 테두리를 두르고 한 장씩 삐뚤게 붙인다 (옆 사진도 흐리게 하지 않는다) */
+  [data-design='doodle'] & {
+    border: 2px solid var(--ink);
+    box-shadow: none;
     opacity: 1;
-    background-color: var(--secondary-color);
-    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    rotate: -1.6deg;
   }
-  
-  &:active {
-    transform: translateY(-50%) scale(0.95);
+
+  [data-design='doodle'] &:nth-child(even) {
+    rotate: 1.4deg;
+  }
+
+  [data-design='doodle'] &:nth-child(3n) {
+    rotate: 0.5deg;
   }
 `;
 
-const ExpandedImageOverlay = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.9);
-  z-index: 1000;
+/* 2안에서 마지막 사진 뒤에 붙는 손글씨 쪽지 */
+const EndNote = styled.div`
+  display: flex;
+  flex: 0 0 calc(var(--slide) * 0.8);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  aspect-ratio: 3 / 4;
+  rotate: 3deg;
+  scroll-snap-align: center;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: pre-line;
+  text-align: center;
+  color: var(--ink);
+
+  svg {
+    width: 3.25rem;
+    height: 3rem;
+  }
+`;
+
+const CarouselControls = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
 `;
 
-const ExpandedImageContainer = styled.div`
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  max-width: none;
-  max-height: none;
-  background-color: transparent;
-  overflow: hidden;
+const ArrowButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-`;
-
-const ExpandedImageWrapper = styled.div<{ $isLoading: boolean }>`
-  position: relative;
-  width: 90vw;
-  height: 90vh;
-  max-width: 90vw;
-  max-height: 90vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: ${({ $isLoading }) => $isLoading ? 0.5 : 1};
-  transition: opacity 0.3s ease;
-`;
-
-const CloseButton = styled.button`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
   width: 2.5rem;
   height: 2.5rem;
-  background-color: var(--secondary-color);
-  color: white;
-  border: none;
+  border: var(--edge-w) solid var(--edge);
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
+  background-color: var(--surface);
+  color: var(--ink);
   cursor: pointer;
-  z-index: 10;
-  opacity: 0.9;
-  
-  &:hover {
-    opacity: 1;
+  transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* 2안: 손으로 그린 동그라미 */
+  [data-design='doodle'] & {
+    border-width: 2px;
+    border-radius: 58% 42% 55% 45% / 46% 56% 44% 54%;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
   }
 `;
 
-const LoadingContainer = styled.div`
-  padding: 3rem;
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-  max-width: 36rem;
-  margin: 0 auto;
+const Counter = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink-faint);
+
+  b {
+    font-weight: var(--w-strong);
+    color: var(--ink);
+  }
+
+  [data-design='doodle'] & {
+    font-size: 1.25rem;
+    color: var(--ink-soft);
+  }
 `;
 
-const ErrorContainer = styled.div`
-  padding: 3rem;
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-  max-width: 36rem;
-  margin: 0 auto;
-  color: #c62828;
+const ProgressTrack = styled.span`
+  display: block;
+  width: 4.5rem;
+  height: 1px;
+  background-color: var(--line);
+  overflow: hidden;
+
+  /* 2안: 펜으로 그은 굵은 선 */
+  [data-design='doodle'] & {
+    height: 3px;
+    border-radius: 2px;
+    background-color: #D5D7DC;
+  }
 `;
 
-const LoadingSpinnerContainer = styled.div`
+const ProgressFill = styled.span`
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--accent);
+  transform-origin: left center;
+  transition: transform 0.45s var(--ease);
+`;
+
+const Hint = styled.p`
+  margin-top: 1.25rem;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+
+  [data-design='doodle'] & {
+    font-size: 0.875rem;
+  }
+`;
+
+/* ----------------------------- 그리드 레이아웃 ----------------------------- */
+
+const GalleryGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.375rem;
+  max-width: 26rem;
+  margin: 0 auto;
+
+  /* 2안: 사진을 한 장씩 붙여 놓은 것처럼 사이를 띄운다 */
+  [data-design='doodle'] & {
+    gap: 1rem 0.875rem;
+    padding: 0 0.25rem;
+  }
+`;
+
+/* 다섯 장마다 한 장은 두 칸을 모두 차지하는 큰 사진으로 리듬을 준다 */
+const GridItem = styled.button<{ $featured: boolean }>`
+  position: relative;
+  grid-column: ${(props) => (props.$featured ? '1 / -1' : 'auto')};
+  aspect-ratio: ${(props) => (props.$featured ? '4 / 5' : '3 / 4')};
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-img);
+  background-color: var(--line);
+  overflow: hidden;
+  cursor: pointer;
+
+  img {
+    transition: transform 0.8s var(--ease);
+  }
+
+  /* 2안: 펜으로 테두리를 두르고 조금씩 삐뚤게 붙인다 */
+  [data-design='doodle'] & {
+    border: 2px solid var(--ink);
+    rotate: -1.2deg;
+  }
+
+  [data-design='doodle'] &:nth-child(even) {
+    rotate: 1.5deg;
+  }
+
+  [data-design='doodle'] &:nth-child(3n) {
+    rotate: 0.6deg;
+  }
+
+  @media (hover: hover) {
+    &:hover img {
+      transform: scale(1.04);
+    }
+  }
+`;
+
+/* ------------------------------- 확대 보기 ------------------------------- */
+
+const overlayIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const imageIn = keyframes`
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+`;
+
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`;
+
+const Lightbox = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background-color: #141210;
+  animation: ${overlayIn} 0.3s ease both;
+  touch-action: pan-y pinch-zoom;
+`;
+
+const LightboxTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem 1.25rem;
+  color: #fff;
+`;
+
+const LightboxCounter = styled.p`
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: lining-nums;
+  color: rgba(255, 255, 255, 0.9);
+
+  i {
+    margin: 0 0.25rem;
+    opacity: 0.5;
+  }
+`;
+
+const LightboxButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+`;
+
+const LightboxStage = styled.div`
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+`;
+
+const LightboxImage = styled.div<{ $isLoading: boolean }>`
+  position: absolute;
+  inset: 0;
+  opacity: ${(props) => (props.$isLoading ? 0.4 : 1)};
+  transition: opacity 0.3s ease;
+  animation: ${imageIn} 0.45s var(--ease) both;
+`;
+
+const LightboxNav = styled.button<{ $side: 'left' | 'right' }>`
+  position: absolute;
+  top: 50%;
+  ${(props) => props.$side}: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -1.375rem;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+`;
+
+const Spinner = styled.div`
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 5;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: ${spin} 0.9s linear infinite;
 `;
 
-const GalleryGridContainer = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  max-width: 800px;
-  margin: 2rem auto 0;
-  padding: 0 1rem;
-  
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
-    padding: 0 0.5rem;
-    margin-top: 1.5rem;
-  }
-`;
-
-const GalleryGridCard = styled.div`
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-  overflow: hidden;
-  transition: transform 0.3s ease;
-  cursor: pointer;
-  position: relative;
-  width: 100%;
-  
-  &:hover {
-    transform: translateY(-5px);
-  }
-`;
-
-const GalleryGridImageWrapper = styled.div`
-  position: relative;
-  width: 100%;
-  padding-bottom: 100%; /* 1:1 비율 (정사각형) */
-`;
-
-export default GallerySection; 
+export default GallerySection;

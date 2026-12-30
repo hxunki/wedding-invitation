@@ -26,6 +26,10 @@ const nextConfig = {
   
   // 캐시 정책을 더 스마트하게 설정
   async headers() {
+    // 개발 중에는 캐시 헤더를 붙이지 않는다.
+    // (붙이면 브라우저가 CSS·JS를 1년짜리로 저장해, 코드를 고쳐도 옛 화면이 보인다)
+    if (process.env.NODE_ENV !== 'production') return [];
+
     return [
       // HTML 파일들은 짧은 캐시 (즉시 업데이트 반영)
       {

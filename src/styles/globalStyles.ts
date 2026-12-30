@@ -12,75 +12,260 @@ const watermarkId = weddingConfig.meta._jwk_watermark_id || 'JWK-NonCommercial';
  * 라이선스: CC BY-NC-ND 4.0
  * 저작자표시-비영리-변경금지
  * https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko
- * 
+ *
  * 이 코드는 비상업적 용도로만 사용 가능합니다.
  * 상업적 용도로 사용 시 법적 조치가 취해질 수 있습니다.
  * ID: ${watermarkId}
  */
 
+const SANS =
+  "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+
 export const GlobalStyle = createGlobalStyle`
-  /* 폰트 로딩 전에 적용될 스타일 */
+  /*
+   * 본문 글꼴 Pretendard 는 파일이 두 개다 (scripts/build-fonts.py 로 만든다).
+   *   - PretendardVariable.common.woff2 : 자주 쓰는 한글 2,350자 + 영문·숫자·기호 (약 460KB)
+   *   - PretendardVariable.woff2        : 전체 글자 (약 2MB)
+   * 같은 이름의 @font-face 는 "나중에 선언한 것"부터 쓰이므로 common 을 뒤에 둔다.
+   * 그러면 평소에는 common 만 내려받고, 거기에 없는 드문 글자가 화면에 있을 때만 전체 파일을 추가로 받는다.
+   * (굵기는 한 파일 안에서 자유롭게 바뀐다)
+   */
   @font-face {
-    font-family: 'MaruBuri';
-    src: url('/fonts/MaruBuri-ExtraLight.ttf') format('truetype');
-    font-weight: 200;
+    font-family: 'Pretendard Variable';
+    src: url('/fonts/PretendardVariable.woff2') format('woff2');
+    font-weight: 45 920;
     font-style: normal;
-    font-display: block; /* 폰트 로딩될 때까지 텍스트를 보이지 않게 함 */
-  }
-  
-  @font-face {
-    font-family: 'MaruBuri';
-    src: url('/fonts/MaruBuri-Light.ttf') format('truetype');
-    font-weight: 300;
-    font-style: normal;
-    font-display: block;
-  }
-  
-  @font-face {
-    font-family: 'MaruBuri';
-    src: url('/fonts/MaruBuri-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: block;
-  }
-  
-  @font-face {
-    font-family: 'MaruBuri';
-    src: url('/fonts/MaruBuri-SemiBold.ttf') format('truetype');
-    font-weight: 600;
-    font-style: normal;
-    font-display: block;
-  }
-  
-  @font-face {
-    font-family: 'MaruBuri';
-    src: url('/fonts/MaruBuri-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: block;
+    font-display: swap;
+    /* 전체 파일은 한글과 확장 문자에만 쓴다. (범위를 적지 않으면 글꼴에 아예 없는 기호 하나 때문에도 2MB를 받는다) */
+    unicode-range: U+0100-024F, U+0370-04FF, U+1100-11FF, U+3040-30FF, U+AC00-D7FF;
   }
 
   @font-face {
-    font-family: 'PlayfairDisplay';
-    src: url('/fonts/PlayfairDisplay-Italic.ttf') format('truetype');
-    font-weight: normal;
-    font-style: italic;
-    font-display: block;
+    font-family: 'Pretendard Variable';
+    src: url('/fonts/PretendardVariable.common.woff2') format('woff2');
+    font-weight: 45 920;
+    font-style: normal;
+    font-display: swap;
   }
-  
-  /* 컨텐츠가 바로 보이지만 폰트가 로드되면 레이아웃이 바뀌는 것을 방지 */
+
+  /* 영문 제목·날짜에 쓰는 글꼴 (영문·숫자만 들어 있다) */
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond.woff2') format('woff2');
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond-Italic.woff2') format('woff2');
+    font-weight: 300 700;
+    font-style: italic;
+    font-display: swap;
+  }
+
+  /*
+   * 디자인 값 — 화면 전체의 색·글꼴·모서리 모양은 여기서만 정한다.
+   * (스크롤 필름: 검은 바탕에 따뜻한 흰 글자, 포인트 색 없이 사진이 주인공)
+   */
+  :root {
+    --paper: #0B0B0C;          /* 기본 배경 */
+    --ivory: #101012;          /* 번갈아 나오는 섹션 배경 */
+    --surface: #161618;        /* 카드 */
+    --backdrop: #000000;       /* PC에서 청첩장 바깥 여백 */
+
+    --ink: #ECE9E2;            /* 본문 글자 */
+    --ink-soft: #A5A29B;       /* 보조 글자 */
+    --ink-faint: #6B6964;      /* 흐린 글자 */
+    --line: #242427;           /* 구분선 */
+    --edge: #2C2C30;           /* 카드·버튼 테두리 */
+    --edge-w: 1px;
+
+    --accent: #ECE9E2;         /* 포인트 색 */
+    --accent-deep: #FFFFFF;
+    --accent-soft: #1C1C1F;
+    --on-accent: #0B0B0C;      /* 포인트 색 위의 글자 */
+    --rose: #E0483A;           /* 하트·일요일 */
+    --sat: #8FA7C4;            /* 토요일 */
+
+    --font-body: ${SANS};
+    --font-heading: ${SANS};
+    --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+    --font-serif: var(--font-body);
+    --display-style: normal;
+    --display-weight: 400;
+    --w-body: 300;
+    --w-strong: 500;
+    --w-heading: 400;
+
+    --radius: 2px;
+    --radius-sm: 2px;
+    --radius-pill: 2px;
+    --radius-img: 0px;
+    --shadow-card: none;
+    --shadow-btn: none;
+
+    --footer-bg: #000000;
+    --footer-ink: #ECE9E2;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* 기존 코드 호환용 */
+    --primary-color: var(--ivory);
+    --secondary-color: var(--accent);
+    --text-dark: var(--ink);
+    --text-medium: var(--ink-soft);
+    --text-light: var(--ink-faint);
+    --jwk-id: "${watermarkId}";
+  }
+
+  /* ───────── 2안: 낙서 그림 (주소 /2) ───────── */
+
+  /* 손글씨 글꼴 — 제목·이름용 (굵은 펜) */
+  @font-face {
+    font-family: 'Gaegu';
+    src: url('/fonts/Gaegu-Bold.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /*
+   * 손글씨 글꼴 — 본문용 (같은 손글씨의 가는 펜과 굵은 펜)
+   * 그림·제목과 같은 글씨체라서 화면 전체가 한 사람이 쓴 것처럼 보인다.
+   * 이 글꼴은 같은 크기라도 작게 보여서, size-adjust 로 조금 키워 읽기 편하게 한다.
+   */
+  @font-face {
+    font-family: 'Gaegu Text';
+    src: url('/fonts/Gaegu-Regular.woff2') format('woff2');
+    font-weight: 300 500;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 118%;
+  }
+
+  @font-face {
+    font-family: 'Gaegu Text';
+    src: url('/fonts/Gaegu-Bold.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 118%;
+  }
+
+  /* 흰 종이에 검은 펜, 형광펜 노랑 하나. 카드·버튼 테두리는 손으로 그린 것처럼 살짝 삐뚤다 */
+  [data-design='doodle'] {
+    --paper: #FFFFFF;
+    --ivory: #F5F6F8;
+    --surface: #FFFFFF;
+
+    --ink: #1C1C1C;
+    --ink-soft: #444444;
+    --ink-faint: #8C8C8C;
+    --line: #E4E5E8;
+    --edge: #1C1C1C;
+    --edge-w: 1.5px;
+
+    --accent: #1C1C1C;
+    --accent-deep: #000000;
+    --accent-soft: #FFE873;
+    --on-accent: #FFFFFF;
+    --rose: #EE5A6F;
+    --sat: #4A7FD6;
+
+    --font-body: 'Gaegu Text', ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: 'Gaegu', ${SANS};
+    --font-display: 'Gaegu', ${SANS};
+    --display-weight: 700;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 700;
+
+    --radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    --radius-sm: 120px 10px 100px 10px / 10px 100px 10px 120px;
+    --radius-pill: 255px 18px 225px 18px / 18px 225px 18px 255px;
+    --radius-img: 4px;
+
+    --footer-bg: #FFE873;
+    --footer-ink: #1C1C1C;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  /* PC에서 청첩장 바깥 여백 */
+  html:has([data-design='doodle']) body {
+    background-color: #ECEEF1;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
   html, body {
     visibility: visible;
     opacity: 1;
-    font-size: 16px;
   }
-  
+
+  /*
+   * body 가 스크롤 상자가 되면 화면에 붙는 요소(position: sticky)가 동작하지 않으므로
+   * 가로 넘침은 자르기만 한다. (app/globals.css 와 같은 규칙이며, 브라우저에 옛 CSS가
+   * 남아 있어도 이 규칙이 이기도록 한 번 더 적는다)
+   */
+  html body {
+    overflow-x: clip;
+  }
+
   body {
-    font-family: 'MaruBuri', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-    color: #333333;
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+    font-size: 16px;
+    color: var(--ink);
+    background-color: var(--backdrop);
     margin: 0;
     padding: 0;
-    line-height: 1.6;
+    line-height: 1.7;
+    word-break: keep-all;
+    transition: background-color 0.6s ease, color 0.6s ease;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   body::after {
@@ -96,7 +281,7 @@ export const GlobalStyle = createGlobalStyle`
     color: rgba(0, 0, 0, 0.02);
     user-select: none;
   }
-  
+
   .jwk-watermark {
     position: absolute;
     opacity: 0.01;
@@ -106,17 +291,8 @@ export const GlobalStyle = createGlobalStyle`
     user-select: none;
     z-index: -9999;
   }
-  
+
   .wedding-container {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' opacity='0.01'%3E%3Ctext x='0' y='20' fill='rgba(0,0,0,0.03)'%3EJWK-TEMPLATE%3C/text%3E%3C/svg%3E");
   }
-
-  :root {
-    --primary-color: #F8F6F2;
-    --secondary-color: #D4B996; 
-    --text-dark: #333333;
-    --text-medium: #666666;
-    --text-light: #999999;
-    --jwk-id: "${watermarkId}";
-  }
-`; 
+`;

@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { PrimaryButton, Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface RsvpSectionProps {
-  bgColor?: 'white' | 'beige';
+  bgColor?: SectionTone;
 }
 
 const RsvpSection = ({ bgColor = 'white' }: RsvpSectionProps) => {
@@ -132,21 +133,25 @@ const RsvpSection = ({ bgColor = 'white' }: RsvpSectionProps) => {
   };
 
   return (
-    <RsvpSectionContainer $bgColor={bgColor}>
-      <SectionTitle>참석 여부 회신</SectionTitle>
+    <Section $bgColor={bgColor}>
+      <SectionHeading eyebrow="R.S.V.P." title="참석 여부 회신" />
       
-      <RsvpDescription>
-        소중한 날에 함께해 주실 수 있는지 알려주세요.<br />
-        정성을 다해 준비할 수 있도록<br />
-        참석 여부를 알려주시면 진심으로 감사하겠습니다.
-      </RsvpDescription>
+      <Reveal>
+        <RsvpDescription>
+          소중한 날에 함께해 주실 수 있는지 알려주세요.<br />
+          정성을 다해 준비할 수 있도록<br />
+          참석 여부를 알려주시면<br />
+          진심으로 감사하겠습니다.
+        </RsvpDescription>
+      </Reveal>
       
       {submitStatus && (
-        <StatusMessage $success={submitStatus.success.toString()}>
+        <StatusMessage $success={submitStatus.success.toString()} role="status">
           {submitStatus.message}
         </StatusMessage>
       )}
       
+      <Reveal>
       <RsvpForm onSubmit={handleSubmit}>
         <FormGroup>
           <Label htmlFor="name">이름</Label>
@@ -249,62 +254,39 @@ const RsvpSection = ({ bgColor = 'white' }: RsvpSectionProps) => {
           {isSubmitting ? '전송 중...' : '회신하기'}
         </SubmitButton>
       </RsvpForm>
-    </RsvpSectionContainer>
+      </Reveal>
+    </Section>
   );
 };
 
-const RsvpSectionContainer = styled.section<{ $bgColor: 'white' | 'beige' }>`
-  padding: 4rem 1.5rem;
-  text-align: center;
-  background-color: ${props => props.$bgColor === 'beige' ? '#F8F6F2' : 'white'};
-`;
-
-const SectionTitle = styled.h2`
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2rem;
-  font-weight: 500;
-  font-size: 1.5rem;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--secondary-color);
-  }
-`;
-
 const RsvpDescription = styled.p`
-  margin-bottom: 2rem;
-  font-size: 0.9rem;
-  color: var(--text-medium);
-  line-height: 1.6;
+  margin-bottom: 2.25rem;
+  font-size: 0.9375rem;
+  line-height: 2;
+  color: var(--ink-soft);
 `;
 
 const StatusMessage = styled.div<{ $success: string }>`
-  padding: 0.75rem;
-  margin-bottom: 1.5rem;
-  border-radius: 4px;
+  max-width: 26rem;
+  margin: 0 auto 1.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-sm);
   text-align: center;
-  font-size: 0.9rem;
-  background-color: ${props => props.$success === 'true' ? '#e7f3eb' : '#fbedec'};
-  color: ${props => props.$success === 'true' ? '#2e7d32' : '#c62828'};
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
+  font-size: 0.875rem;
+  background-color: ${props => props.$success === 'true' ? 'var(--accent-soft)' : '#F8ECEC'};
+  color: ${props => props.$success === 'true' ? 'var(--accent-deep)' : '#A8484F'};
 `;
 
 const RsvpForm = styled.form`
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  max-width: 36rem;
+  max-width: 26rem;
   margin: 0 auto;
+  padding: 1.75rem 1.25rem;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius);
+  background-color: var(--surface);
   text-align: left;
 `;
 
@@ -316,12 +298,8 @@ const FormGroup = styled.div`
 
 const FormRow = styled.div`
   display: flex;
-  flex-direction: row;
-  gap: 1rem;
-  
-  @media (max-width: 576px) {
-    flex-direction: column;
-  }
+  flex-direction: column;
+  gap: 1.5rem;
 `;
 
 const FormColumn = styled.div`
@@ -332,150 +310,68 @@ const FormColumn = styled.div`
 `;
 
 const Label = styled.label`
-  font-size: 0.9rem;
-  color: var(--text-dark);
+  font-size: 0.8125rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 `;
 
-const Input = styled.input`
-  padding: 0.75rem;
-  border: none;
-  border-bottom: 1px solid var(--secondary-color);
+const fieldStyle = `
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper);
+  /* 16px 미만이면 아이폰에서 입력할 때 화면이 확대된다 */
   font-size: 1rem;
-  background-color: transparent;
-  
+  color: var(--ink);
+  transition: border-color 0.25s ease;
+
+  &::placeholder {
+    color: var(--ink-faint);
+  }
+
   &:focus {
     outline: none;
-    border-bottom: 1px solid var(--text-dark);
+    border-color: var(--accent);
   }
 `;
 
+const Input = styled.input`
+  ${fieldStyle}
+`;
+
 const AttendanceButtons = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 `;
 
 const AttendanceButton = styled.button<{ $selected?: boolean }>`
-  flex: 1;
-  padding: 0.75rem;
-  border: 1px solid ${props => props.$selected ? 'var(--secondary-color)' : '#ccc'};
-  border-radius: 4px;
-  background-color: ${props => props.$selected ? 'var(--secondary-color)' : 'transparent'};
-  color: ${props => props.$selected ? 'white' : 'var(--text-medium)'};
-  font-size: 0.9rem;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border: 1px solid ${props => props.$selected ? 'var(--accent)' : 'var(--line)'};
+  border-radius: var(--radius-sm);
+  background-color: ${props => props.$selected ? 'var(--accent)' : 'var(--paper)'};
+  color: ${props => props.$selected ? 'var(--on-accent)' : 'var(--ink-soft)'};
+  font-size: 0.9375rem;
+  font-weight: var(--w-strong);
   cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-  overflow: hidden;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
   
-  &:hover {
-    border-color: var(--secondary-color);
-  }
-  
-  &:after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 5px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.5);
-    opacity: 0;
-    border-radius: 100%;
-    transform: scale(1, 1) translate(-50%);
-    transform-origin: 50% 50%;
-  }
-  
-  &:active:after {
-    animation: ripple 0.6s ease-out;
-  }
-  
-  @keyframes ripple {
-    0% {
-      transform: scale(0, 0);
-      opacity: 0.5;
-    }
-    20% {
-      transform: scale(25, 25);
-      opacity: 0.3;
-    }
-    100% {
-      opacity: 0;
-      transform: scale(40, 40);
-    }
+  &:active {
+    transform: scale(0.97);
   }
 `;
 
 const Select = styled.select`
-  padding: 0.75rem;
-  border: none;
-  border-bottom: 1px solid var(--secondary-color);
-  font-size: 1rem;
-  background-color: transparent;
-  
-  &:focus {
-    outline: none;
-    border-bottom: 1px solid var(--text-dark);
-  }
+  ${fieldStyle}
 `;
 
-const Textarea = styled.textarea`
-  padding: 0.75rem;
-  border: 1px solid var(--secondary-color);
-  border-radius: 4px;
-  font-size: 1rem;
-  resize: vertical;
-  
-  &:focus {
-    outline: none;
-    border-color: var(--text-dark);
-  }
+const SubmitButton = styled(PrimaryButton)`
+  width: 100%;
+  margin-top: 0.5rem;
 `;
 
-const SubmitButton = styled.button`
-  padding: 0.75rem;
-  background-color: var(--secondary-color);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  
-  &:hover {
-    background-color: #c4a986;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-  }
-  
-  &:active {
-    transform: translateY(1px);
-  }
-  
-  &:after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 5px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.5);
-    opacity: 0;
-    border-radius: 100%;
-    transform: scale(1, 1) translate(-50%);
-    transform-origin: 50% 50%;
-  }
-  
-  &:active:after {
-    animation: ripple 0.6s ease-out;
-  }
-  
-  &:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-    box-shadow: none;
-  }
-`;
-
-export default RsvpSection; 
+export default RsvpSection;

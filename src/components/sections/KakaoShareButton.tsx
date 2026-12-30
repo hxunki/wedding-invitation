@@ -1,6 +1,9 @@
+'use client';
+
 import React, { useEffect, ReactNode } from "react";
+import styled from "styled-components";
 import { weddingConfig } from "../../config/wedding-config";
-import { ShareButton } from "./AccountSection"; // styled-components 버튼
+import { KakaoIcon } from "../ui";
 
 interface Props {
   children: ReactNode;
@@ -17,12 +20,10 @@ const KakaoShareButton = ({ children }: Props) => {
       script.onload = () => {
         if (window.Kakao && !window.Kakao.isInitialized()) {
           window.Kakao.init(`${process.env.NEXT_PUBLIC_KAKAO_JS_KEY}`);
-          console.log("✅ Kakao SDK Initialized");
         }
       };
     } else if (!window.Kakao.isInitialized()) {
       window.Kakao.init(`${process.env.NEXT_PUBLIC_KAKAO_JS_KEY}`);
-      console.log("✅ Kakao SDK Initialized");
     }
   }, []);
 
@@ -55,7 +56,50 @@ const KakaoShareButton = ({ children }: Props) => {
     });
   };
 
-  return <ShareButton onClick={shareKakao}>카카오톡 공유하기</ShareButton>;
+  return (
+    <KakaoButton type="button" onClick={shareKakao}>
+      <KakaoIcon size={18} />
+      {children}
+    </KakaoButton>
+  );
 };
+
+/* 카카오 공식 버튼 색상 (노랑 #FEE500 / 글자 #191919) */
+const KakaoButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: #fee500;
+  box-shadow: var(--shadow-btn);
+
+  /* 2안: 다른 버튼처럼 펜 테두리 */
+  [data-design='doodle'] & {
+    border: var(--edge-w) solid var(--ink);
+  }
+
+  color: #191919;
+  font-size: 0.9375rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 0.25s ease, transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      filter: brightness(0.96);
+    }
+  }
+`;
 
 export default KakaoShareButton;

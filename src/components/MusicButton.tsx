@@ -1,0 +1,228 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import styled, { css, keyframes } from 'styled-components';
+import { weddingConfig } from '../config/wedding-config';
+
+/*
+ * 배경음악 버튼 (화면 오른쪽 위에 떠 있다)
+ *   - 음원은 설정 파일(wedding-config.ts)의 music.src 에 적힌 파일이다.
+ *     그 파일이 실제로 없으면 버튼 자체가 나오지 않는다.
+ *   - 휴대폰 브라우저는 소리를 저절로 재생하지 못하게 막기 때문에, 누른 뒤에만 재생된다.
+ *   - 다른 앱·탭으로 넘어가면 멈추고, 돌아오면 이어서 재생한다.
+ */
+
+/* 처음에 "음악 켜기" 글자를 보여 주는 시간(초). 지나면 아이콘만 남는다 */
+const HINT_SECONDS = 8;
+/* 켤 때 소리가 서서히 커지는 시간(밀리초) */
+const FADE_MS = 900;
+const DEFAULT_VOLUME = 0.5;
+
+interface MusicConfig {
+  src?: string;
+  volume?: number;
+}
+
+const MusicButton = () => {
+  const { src, volume } = (weddingConfig as { music?: MusicConfig }).music ?? {};
+  const targetVolume = Math.min(1, Math.max(0, volume ?? DEFAULT_VOLUME));
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeRef = useRef<number | null>(null);
+  // 사용자가 켜 둔 상태인지 (다른 탭에 다녀왔을 때 이어서 재생할지 판단한다)
+  const wantsPlay = useRef(false);
+
+  const [available, setAvailable] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [hint, setHint] = useState(true);
+
+  // 음원 파일이 실제로 있는지 확인한다 (내용은 받지 않고 있는지만 묻는다)
+  useEffect(() => {
+    if (!src) return;
+    let alive = true;
+
+    fetch(src, { method: 'HEAD' })
+      .then((response) => {
+        if (alive && response.ok) setAvailable(true);
+      })
+      .catch(() => {
+        // 확인하지 못하면 버튼을 보여 주지 않는다
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (!available) return;
+    const timer = setTimeout(() => setHint(false), HINT_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [available]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+
+      if (document.hidden) audio.pause();
+      else if (wantsPlay.current) audio.play().catch(() => undefined);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
+      audioRef.current?.pause();
+    };
+  }, []);
+
+  const fadeIn = (audio: HTMLAudioElement) => {
+    const startedAt = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / FADE_MS);
+      audio.volume = targetVolume * progress;
+      fadeRef.current = progress < 1 ? requestAnimationFrame(step) : null;
+    };
+
+    if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
+    fadeRef.current = requestAnimationFrame(step);
+  };
+
+  const toggle = () => {
+    if (!src) return;
+    setHint(false);
+
+    let audio = audioRef.current;
+    if (!audio) {
+      audio = new Audio(src);
+      audio.loop = true;
+      audio.addEventListener('play', () => setPlaying(true));
+      audio.addEventListener('pause', () => setPlaying(false));
+      audioRef.current = audio;
+    }
+
+    if (!audio.paused) {
+      wantsPlay.current = false;
+      audio.pause();
+      return;
+    }
+
+    wantsPlay.current = true;
+    audio.volume = 0;
+    const player = audio;
+    player
+      .play()
+      .then(() => fadeIn(player))
+      .catch(() => {
+        // 브라우저가 재생을 막았거나 파일을 읽지 못했다
+        wantsPlay.current = false;
+      });
+  };
+
+  if (!available) return null;
+
+  return (
+    <Button
+      type="button"
+      onClick={toggle}
+      aria-pressed={playing}
+      aria-label={playing ? '배경음악 끄기' : '배경음악 켜기'}
+      $open={hint && !playing}
+    >
+      <Label $open={hint && !playing} aria-hidden="true">
+        음악 켜기
+      </Label>
+      <Bars $playing={playing} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </Bars>
+    </Button>
+  );
+};
+
+const Button = styled.button<{ $open: boolean }>`
+  position: fixed;
+  /* 1안: 첫 화면 위쪽 검은 띠 바로 아래 */
+  top: calc(max(3rem, 7svh) + 0.875rem);
+  /* PC에서는 가운데 놓인 청첩장(너비 430px)의 오른쪽 안쪽에 맞춘다 */
+  right: max(1rem, calc(50vw - 215px + 1rem));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0 0.6875rem 0 ${(props) => (props.$open ? '0.875rem' : '0.6875rem')};
+  border: var(--edge-w) solid var(--edge);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  cursor: pointer;
+  transition: padding 0.5s var(--ease), transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  /* 2안: 맨 위 구석 */
+  [data-design='doodle'] & {
+    top: calc(0.875rem + env(safe-area-inset-top, 0px));
+    border-width: 2px;
+    background-color: var(--paper);
+  }
+`;
+
+const Label = styled.span<{ $open: boolean }>`
+  max-width: ${(props) => (props.$open ? '5rem' : '0')};
+  margin-right: ${(props) => (props.$open ? '0.5rem' : '0')};
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: ${(props) => (props.$open ? 1 : 0)};
+  transition: max-width 0.5s var(--ease), margin-right 0.5s var(--ease), opacity 0.3s ease;
+`;
+
+const dance = keyframes`
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+`;
+
+/* 소리 막대: 재생 중에는 춤추고, 꺼져 있으면 낮게 멈춰 있다 */
+const Bars = styled.span<{ $playing: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  width: 1rem;
+  height: 0.875rem;
+
+  i {
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background-color: currentColor;
+    transform: scaleY(0.22);
+    transform-origin: center;
+    opacity: ${(props) => (props.$playing ? 1 : 0.55)};
+    transition: opacity 0.3s ease;
+    ${(props) =>
+      props.$playing &&
+      css`
+        animation: ${dance} 0.9s ease-in-out infinite;
+      `}
+  }
+
+  i:nth-child(1) { animation-delay: -0.2s; }
+  i:nth-child(2) { animation-delay: -0.55s; }
+  i:nth-child(3) { animation-delay: -0.05s; }
+  i:nth-child(4) { animation-delay: -0.4s; }
+`;
+
+export default MusicButton;

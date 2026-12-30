@@ -3,136 +3,153 @@
 import React from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface InvitationSectionProps {
-  bgColor?: 'white' | 'beige';
+  bgColor?: SectionTone;
 }
+
+const hasText = (value?: string) => Boolean(value && value.trim() !== '');
 
 const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
   const { invitation } = weddingConfig;
-  
-  const hasGroomFather = Boolean(invitation.groom.father && invitation.groom.father.trim() !== '');
-  const hasGroomMother = Boolean(invitation.groom.mother && invitation.groom.mother.trim() !== '');
-  const hasGroomParents = hasGroomFather || hasGroomMother;
-  
-  const hasBrideFather = Boolean(invitation.bride.father && invitation.bride.father.trim() !== '');
-  const hasBrideMother = Boolean(invitation.bride.mother && invitation.bride.mother.trim() !== '');
-  const hasBrideParents = hasBrideFather || hasBrideMother;
-  
-  const getParentsText = (
-    father: string, 
-    mother: string, 
-    hasFather: boolean, 
-    hasMother: boolean
-  ): string => {
-    if (hasFather && hasMother) {
-      return `${father} · ${mother}`;
-    } else if (hasFather) {
-      return father;
-    } else if (hasMother) {
-      return mother;
-    }
-    return "";
-  };
-  
-  const groomParentsText = getParentsText(
-    invitation.groom.father || '',
-    invitation.groom.mother || '',
-    hasGroomFather,
-    hasGroomMother
-  );
-  
-  const brideParentsText = getParentsText(
-    invitation.bride.father || '',
-    invitation.bride.mother || '',
-    hasBrideFather,
-    hasBrideMother
-  );
-  
+
+  // 빈 줄을 기준으로 문단을 나눠 문단마다 차례로 떠오르게 한다
+  const paragraphs = invitation.message.split(/\n\s*\n/);
+
+  const families = [
+    { ...invitation.groom, role: '신랑', fallbackLabel: '아들' },
+    { ...invitation.bride, role: '신부', fallbackLabel: '딸' },
+  ];
+
   return (
-    <InvitationSectionContainer $bgColor={bgColor}>
-      <InvitationMessage>
-        {invitation.message}
-      </InvitationMessage>
-      
-      <CoupleContainer>
-        <CoupleInfo>
-          {hasGroomParents ? (
-            <ParentsNames>
-              {groomParentsText}
-              <ParentLabel>의 {invitation.groom.label || "아들"}</ParentLabel>
-            </ParentsNames>
-          ) : (
-            <ParentsNames>
-              <ParentLabel>신랑</ParentLabel>
-            </ParentsNames>
-          )}
-          <CoupleName>{invitation.groom.name}</CoupleName>
-        </CoupleInfo>
-        
-        <CoupleInfo>
-          {hasBrideParents ? (
-            <ParentsNames>
-              {brideParentsText}
-              <ParentLabel>의 {invitation.bride.label || "딸"}</ParentLabel>
-            </ParentsNames>
-          ) : (
-            <ParentsNames>
-              <ParentLabel>신부</ParentLabel>
-            </ParentsNames>
-          )}
-          <CoupleName>{invitation.bride.name}</CoupleName>
-        </CoupleInfo>
-      </CoupleContainer>
-    </InvitationSectionContainer>
+    <Section $bgColor={bgColor}>
+      <SectionHeading eyebrow="Invitation" title="소중한 분들을 초대합니다" />
+
+      <Message>
+        {paragraphs.map((paragraph, index) => (
+          <Reveal key={index} delay={index * 0.12}>
+            <Paragraph>{paragraph}</Paragraph>
+          </Reveal>
+        ))}
+      </Message>
+
+      <Reveal>
+        <Ornament aria-hidden="true">
+          <span />
+          <i />
+          <span />
+        </Ornament>
+      </Reveal>
+
+      <Reveal>
+        <FamilyList>
+          {families.map((person) => {
+            const parents = [person.father, person.mother].filter(hasText);
+
+            return (
+              <FamilyRow key={person.role}>
+                {parents.length > 0 ? (
+                  <>
+                    <Parents>{parents.join(' · ')}</Parents>
+                    <Relation>의 {person.label || person.fallbackLabel}</Relation>
+                  </>
+                ) : (
+                  <Relation>{person.role}</Relation>
+                )}
+                <Name>{person.name}</Name>
+              </FamilyRow>
+            );
+          })}
+        </FamilyList>
+      </Reveal>
+    </Section>
   );
 };
 
-const InvitationSectionContainer = styled.section<{ $bgColor: 'white' | 'beige' }>`
-  padding: 4rem 1.5rem;
-  text-align: center;
-  background-color: ${props => props.$bgColor === 'beige' ? '#F8F6F2' : 'white'};
-`;
-
-const InvitationMessage = styled.p`
-  white-space: pre-line;
-  line-height: 1.8;
-  max-width: 36rem;
-  margin: 0 auto 2rem auto;
-  font-size: 1rem;
-  
-  @media (min-width: 768px) {
-    font-size: 1.125rem;
-  }
-`;
-
-const CoupleContainer = styled.div`
+const Message = styled.div`
   display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 22rem;
+  margin: 0 auto;
+`;
+
+const Paragraph = styled.p`
+  white-space: pre-line;
+  font-size: 0.9688rem;
+  line-height: 2.15;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+`;
+
+const Ornament = styled.div`
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 2rem;
-  flex-wrap: wrap;
-  
-  @media (min-width: 768px) {
-    gap: 4rem;
+  gap: 0.75rem;
+  margin: 3rem auto;
+
+  span {
+    width: 2.75rem;
+    height: 1px;
+    background-color: var(--line);
+  }
+
+  i {
+    width: 5px;
+    height: 5px;
+    background-color: var(--accent);
+    transform: rotate(45deg);
+    opacity: 0.8;
   }
 `;
 
-const CoupleInfo = styled.div`
-  text-align: center;
+const FamilyList = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto auto;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  row-gap: 0.875rem;
+  line-height: 1.6;
 `;
 
-const ParentsNames = styled.p`
-  margin-bottom: 0.25rem;
+/* 줄마다 [부모님 | 관계 | 이름] 세 칸이 위아래로 맞춰지도록 칸만 빌려 쓴다 */
+const FamilyRow = styled.p`
+  display: contents;
 `;
 
-const ParentLabel = styled.span`
-  font-size: 0.875rem;
+const Parents = styled.span`
+  grid-column: 1;
+  text-align: right;
+  font-size: 0.9688rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+`;
+
+const Relation = styled.span`
+  grid-column: 2;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+
+  /* 2안: 가는 손글씨라 조금 크고 진하게 */
+  [data-design='doodle'] & {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+`;
+
+const Name = styled.strong`
+  grid-column: 3;
   margin-left: 0.25rem;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 1.1875rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.1em;
+  color: var(--ink);
 `;
 
-const CoupleName = styled.p`
-  font-size: 1.25rem;
-  font-weight: 500;
-`;
-
-export default InvitationSection; 
+export default InvitationSection;

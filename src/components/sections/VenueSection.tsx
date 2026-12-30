@@ -2,671 +2,573 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
-import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
+import {
+  Accordion,
+  BusIcon,
+  CarIcon,
+  LockIcon,
+  PhoneIcon,
+  Reveal,
+  Section,
+  SectionHeading,
+  SectionTone,
+  SubwayIcon,
+  UnlockIcon,
+} from '../ui';
 
 declare global {
   interface Window {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     naver: any;
   }
 }
 
-// 텍스트의 \n을 <br />로 변환하는 함수
-const formatTextWithLineBreaks = (text: string) => {
-  return text.split('\n').map((line, index) => (
-    <React.Fragment key={index}>
-      {line}
-      {index < text.split('\n').length - 1 && <br />}
-    </React.Fragment>
-  ));
-};
-
 interface VenueSectionProps {
-  bgColor?: 'white' | 'beige';
+  bgColor?: SectionTone;
 }
 
+type ShuttleSide = 'groom' | 'bride';
+
+// 지도를 잠갔을 때/풀었을 때의 조작 옵션
+const mapInteraction = (enabled: boolean) => ({
+  draggable: enabled,
+  pinchZoom: enabled,
+  scrollWheel: enabled,
+  keyboardShortcuts: enabled,
+  disableDoubleTapZoom: !enabled,
+  disableDoubleClickZoom: !enabled,
+  disableTwoFingerTapZoom: !enabled,
+});
+
 const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
+  const { venue } = weddingConfig;
+
   const mapRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapInstanceRef = useRef<any>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [debugInfo, setDebugInfo] = useState<string>('');
   const [mapError, setMapError] = useState(false);
-  // 배차 안내 펼침/접기 상태 관리
-  const [expandedShuttle, setExpandedShuttle] = useState<'groom' | 'bride' | null>(null);
-  
-  // 배차 안내 펼침/접기 토글 함수
-  const toggleShuttle = (shuttle: 'groom' | 'bride') => {
-    if (expandedShuttle === shuttle) {
-      setExpandedShuttle(null);
-    } else {
-      setExpandedShuttle(shuttle);
-    }
+  // 지도 위에서 스크롤하다 화면이 멈추지 않도록 기본은 잠금 상태
+  const [mapUnlocked, setMapUnlocked] = useState(false);
+  const [expandedShuttle, setExpandedShuttle] = useState<ShuttleSide | null>(null);
+
+  const toggleShuttle = (shuttle: ShuttleSide) => {
+    setExpandedShuttle((current) => (current === shuttle ? null : shuttle));
   };
-  
-  // 디버깅 정보 출력
-  useEffect(() => {
-    const clientId = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID || '';
-    const debug = `클라이언트 ID: ${clientId.substring(0, 3)}...`;
-    setDebugInfo(debug);
-  }, []);
-  
+
   // 네이버 지도 API 스크립트 동적 로드
   useEffect(() => {
-    const loadNaverMapScript = () => {
-      if (window.naver && window.naver.maps) {
-        setMapLoaded(true);
-        return;
-      }
-      
-      const script = document.createElement('script');
-      script.async = true;
-      // 네이버 지도 API는 geocoder를 별도로 로드해야 합니다
-      script.src = `https://openapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID}`;
-      script.onload = () => {
-        console.log('네이버 지도 스크립트 로드 완료');
-        setMapLoaded(true);
-      };
-      script.onerror = (error) => {
-        console.error('네이버 지도 스크립트 로드 실패:', error);
-        setMapError(true);
-      };
-      document.head.appendChild(script);
-      
-      // 인증 오류 확인을 위한 타임아웃 설정
-      setTimeout(() => {
-        if (document.querySelector('div[style*="position: absolute; z-index: 100000000"]')) {
-          console.log('네이버 지도 인증 오류 발견');
-          setMapError(true);
-        }
-      }, 3000);
-    };
+    if (window.naver && window.naver.maps) {
+      setMapLoaded(true);
+      return;
+    }
 
-    loadNaverMapScript();
-    
-    // 컴포넌트 언마운트 시 맵 제거
-    return () => {
-      if (mapRef.current) {
-        mapRef.current.innerHTML = '';
-      }
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://openapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID}`;
+    script.onload = () => setMapLoaded(true);
+    script.onerror = (error) => {
+      console.error('네이버 지도 스크립트 로드 실패:', error);
+      setMapError(true);
     };
+    document.head.appendChild(script);
+
+    // 인증 오류 확인 (네이버 지도가 화면에 띄우는 오류 레이어를 감지)
+    const authCheck = setTimeout(() => {
+      if (document.querySelector('div[style*="position: absolute; z-index: 100000000"]')) {
+        setMapError(true);
+      }
+    }, 3000);
+
+    return () => clearTimeout(authCheck);
   }, []);
-  
+
   // 네이버 지도 초기화
   useEffect(() => {
-    if (!mapLoaded || !mapRef.current || mapError) return;
-    
-    const initMap = () => {
-      try {
-        console.log('네이버 지도 초기화 시작');
-        
-        // 기본 좌표 (서울 시청) - 주소 검색 전 기본값
-        const defaultLocation = new window.naver.maps.LatLng(37.5666805, 126.9784147);
-        
-        // 지도 생성
-        const map = new window.naver.maps.Map(mapRef.current, {
-          center: defaultLocation,
-          zoom: parseInt(weddingConfig.venue.mapZoom, 10) || 15,
-          zoomControl: true,
-          zoomControlOptions: {
-            position: window.naver.maps.Position.RIGHT_TOP
-          }
-        });
-        
-        console.log('네이버 지도 객체 생성 성공');
-        
-        // wedding-config.ts에서 좌표 가져오기
-        const venueLocation = new window.naver.maps.LatLng(
-          weddingConfig.venue.coordinates.latitude, 
-          weddingConfig.venue.coordinates.longitude
-        );
-        
-        // 마커 생성
-        const marker = new window.naver.maps.Marker({
-          position: venueLocation,
-          map: map
-        });
-        
-        // 인포윈도우 생성
-        const infoWindow = new window.naver.maps.InfoWindow({
-          content: `<div style="padding:10px;min-width:150px;text-align:center;font-size:14px;"><strong>${weddingConfig.venue.name}</strong></div>`
-        });
-        
-        // 마커 클릭 시 인포윈도우 표시
-        infoWindow.open(map, marker);
-        
-        // 지도 중심 이동
-        map.setCenter(venueLocation);
-        console.log('네이버 지도 초기화 완료');
-        
-        // 인증 오류를 감지하기 위한 추가 확인
-        setTimeout(() => {
-          const errorDiv = document.querySelector('div[style*="position: absolute; z-index: 100000000"]');
-          if (errorDiv) {
-            console.log('인증 오류 감지됨');
-            setMapError(true);
-          }
-        }, 1000);
-        
-      } catch (error) {
-        console.error('네이버 지도 초기화 오류:', error);
-        setMapError(true);
-      }
-    };
-    
-    initMap();
-  }, [mapLoaded, mapError]);
-  
-  // 정적 지도 이미지 렌더링 (API 인증 실패 시 대체 콘텐츠)
-  const renderStaticMap = () => {
-    return (
-      <StaticMapContainer>
-        <StaticMapImage src="https://navermaps.github.io/maps.js.ncp/docs/img/example-static-map.png" alt="호텔 위치" />
-        <MapOverlay>
-          <VenueName style={{ color: 'white', marginBottom: '0.5rem' }}>{weddingConfig.venue.name}</VenueName>
-          <VenueAddress style={{ color: 'white', fontSize: '0.9rem' }}>{weddingConfig.venue.address}</VenueAddress>
-        </MapOverlay>
-      </StaticMapContainer>
-    );
-  };
-  
-  // 길찾기 링크 생성 함수들
-  const navigateToNaver = () => {
-    if (typeof window !== 'undefined') {
-      // 네이버 지도 앱/웹으로 연결하는 URL (새로운 형식)
-      const naverMapsUrl = `https://map.naver.com/p/directions/-/-/-/walk/place/${weddingConfig.venue.placeId}?c=${weddingConfig.venue.mapZoom},0,0,0,dh`;
-      console.log(naverMapsUrl);
-      window.open(naverMapsUrl, '_blank');
-    }
-  };
-  
-  const navigateToKakao = () => {
-    if (typeof window !== 'undefined') {
-      // 카카오맵 앱/웹으로 연결
-      const lat = weddingConfig.venue.coordinates.latitude;
-      const lng = weddingConfig.venue.coordinates.longitude;
-      const name = encodeURIComponent(weddingConfig.venue.name);
-      const address = encodeURIComponent(weddingConfig.venue.address);
-      const kakaoMapsUrl = `https://map.kakao.com/link/to/${name},${lat},${lng}`;
-      console.log(kakaoMapsUrl);
-      window.open(kakaoMapsUrl, '_blank');
-    }
-  };
-  
-  const navigateToGoogle = () => {
-    if (typeof window !== 'undefined') {
-      const lat = weddingConfig.venue.coordinates.latitude;
-      const lng = weddingConfig.venue.coordinates.longitude;
+    const container = mapRef.current;
+    if (!mapLoaded || !container || mapError) return;
 
-      const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-      console.log(googleMapsUrl);
-      window.open(googleMapsUrl, '_blank');
+    let authCheck: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+      const { maps } = window.naver;
+      const venueLocation = new maps.LatLng(venue.coordinates.latitude, venue.coordinates.longitude);
+
+      const map = new maps.Map(container, {
+        center: venueLocation,
+        zoom: parseInt(venue.mapZoom, 10) || 15,
+        zoomControl: false,
+        scaleControl: false,
+        mapDataControl: false,
+        ...mapInteraction(false),
+      });
+      mapInstanceRef.current = map;
+
+      // 장소명 말풍선 + 핀 (기본 마커 대신 청첩장 톤에 맞춘 마커)
+      new maps.Marker({
+        position: venueLocation,
+        map,
+        icon: {
+          content: `
+            <div style="position:absolute;transform:translate(-50%,calc(-100% + 6px));display:flex;flex-direction:column;align-items:center;pointer-events:none;">
+              <div style="padding:7px 13px;border-radius:999px;background:#18181C;color:#fff;font-family:var(--font-body);font-size:12.5px;font-weight:500;letter-spacing:0.02em;line-height:1.3;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.22);">${venue.name}</div>
+              <div style="width:1px;height:10px;background:#18181C;"></div>
+              <div style="width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.35);box-sizing:border-box;"></div>
+            </div>`,
+          anchor: new maps.Point(0, 0),
+        },
+      });
+
+      authCheck = setTimeout(() => {
+        if (document.querySelector('div[style*="position: absolute; z-index: 100000000"]')) {
+          setMapError(true);
+        }
+      }, 1000);
+    } catch (error) {
+      console.error('네이버 지도 초기화 오류:', error);
+      setMapError(true);
     }
+
+    return () => {
+      if (authCheck) clearTimeout(authCheck);
+      mapInstanceRef.current = null;
+      container.innerHTML = '';
+    };
+  }, [mapLoaded, mapError, venue]);
+
+  // 잠금 상태가 바뀌면 지도 조작 가능 여부를 반영
+  useEffect(() => {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.setOptions(mapInteraction(mapUnlocked));
+    }
+  }, [mapUnlocked, mapLoaded]);
+
+  // 길찾기 링크
+  const navigateToNaver = () => {
+    const naverMapsUrl = `https://map.naver.com/p/directions/-/-/-/walk/place/${venue.placeId}?c=${venue.mapZoom},0,0,0,dh`;
+    window.open(naverMapsUrl, '_blank');
+  };
+
+  const navigateToKakao = () => {
+    const { latitude, longitude } = venue.coordinates;
+    const name = encodeURIComponent(venue.name);
+    window.open(`https://map.kakao.com/link/to/${name},${latitude},${longitude}`, '_blank');
+  };
+
+  const navigateToGoogle = () => {
+    const { latitude, longitude } = venue.coordinates;
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`, '_blank');
   };
 
   const navigateToTmap = () => {
-    if (typeof window !== 'undefined') {
-      // TMAP 앱으로 연결 (앱 딥링크만 사용)
-      const lat = weddingConfig.venue.coordinates.latitude;
-      const lng = weddingConfig.venue.coordinates.longitude;
-      const name = encodeURIComponent(weddingConfig.venue.name);
-      
-      // 모바일 디바이스에서는 앱 실행 시도
-      window.location.href = `tmap://route?goalname=${name}&goaly=${lat}&goalx=${lng}`;
-      
-      // 앱이 설치되어 있지 않을 경우를 대비해 약간의 지연 후 TMAP 웹사이트로 이동
-      setTimeout(() => {
-        // TMAP이 설치되어 있지 않으면 TMAP 웹사이트 메인으로 이동
-        if(document.hidden) return; // 앱이 실행되었으면 아무것도 하지 않음
-        window.location.href = 'https://tmap.co.kr';
-      }, 1000);
-    }
-  };
-  
+    const { latitude, longitude } = venue.coordinates;
+    const name = encodeURIComponent(venue.name);
 
+    // TMAP 앱 실행 시도 후, 앱이 없으면 TMAP 웹사이트로 이동
+    window.location.href = `tmap://route?goalname=${name}&goaly=${latitude}&goalx=${longitude}`;
+    setTimeout(() => {
+      if (document.hidden) return; // 앱이 실행되었으면 아무것도 하지 않음
+      window.location.href = 'https://tmap.co.kr';
+    }, 1000);
+  };
+
+  const navigators = [
+    { label: '네이버 지도', icon: '/images/map/naver-map.png', onClick: navigateToNaver },
+    { label: '카카오맵', icon: '/images/map/kakao-map.png', onClick: navigateToKakao },
+    { label: '구글 지도', icon: '/images/map/google-map.png', onClick: navigateToGoogle },
+    // public/images/map/tmap-map.png 이 네이버 아이콘과 같은 파일이라 글자 아이콘으로 대신한다
+    { label: '티맵', icon: null, onClick: navigateToTmap },
+  ];
+
+  const shuttles = [
+    { side: 'groom' as const, title: '신랑측 배차 안내', info: venue.groomShuttle },
+    { side: 'bride' as const, title: '신부측 배차 안내', info: venue.brideShuttle },
+  ];
 
   return (
-    <VenueSectionContainer $bgColor={bgColor}>
-      <SectionTitle>장소</SectionTitle>
-      
-      <VenueInfo>
-        <VenueName>{weddingConfig.venue.name}</VenueName>
-        <VenueAddress>{formatTextWithLineBreaks(weddingConfig.venue.address)}</VenueAddress>
-        <VenueTel href={`tel:${weddingConfig.venue.tel}`}>{weddingConfig.venue.tel}</VenueTel>
-      </VenueInfo>
-      
-      {mapError ? (
-        renderStaticMap()
-      ) : (
-        <MapContainer ref={mapRef}>
-          {!mapLoaded && <MapLoading>지도를 불러오는 중...{debugInfo}</MapLoading>}
-        </MapContainer>
-      )}
-      
-      <NavigateButtonsContainer>
-        {/* <NavigateButton onClick={navigateToNaver} $mapType="naver">
-          네이버 지도
-        </NavigateButton>
-        <NavigateButton onClick={navigateToKakao} $mapType="kakao">
-          카카오맵
-        </NavigateButton>
-        <NavigateButton onClick={navigateToTmap} $mapType="tmap">
-          TMAP
-        </NavigateButton> */}
-        <MapButton
-          onClick={navigateToNaver}
-          imgSrc="images/map/naver-map.png"
-          alt="네이버 지도"
-        />
-        <MapButton
-          onClick={navigateToKakao}
-          imgSrc="images/map/kakao-map.png"
-          alt="카카오맵"
-        />
-        <MapButton
-          onClick={navigateToGoogle}
-          imgSrc="images/map/google-map.png"
-          alt="구글 지도"
-        />
-        <MapButton
-          onClick={navigateToTmap}
-          imgSrc="images/map/tmap-map.png"
-          alt="티맵"
-        />
-      </NavigateButtonsContainer>
-      
-      <TransportCard>
-        <CardTitle>대중교통 안내</CardTitle>
-        <TransportItem>
-          <TransportLabel>지하철</TransportLabel>
-          <TransportText>{weddingConfig.venue.transportation.subway}</TransportText>
-        </TransportItem>
-        <TransportItem>
-          <TransportLabel>버스</TransportLabel>
-          <TransportText>{weddingConfig.venue.transportation.bus}</TransportText>
-        </TransportItem>
-      </TransportCard>
-      
-      <ParkingCard>
-        <CardTitle>주차 안내</CardTitle>
-        <TransportText>{weddingConfig.venue.parking}</TransportText>
-      </ParkingCard>
-      
-      {/* 신랑측 배차 안내 - 정보가 있을 때만 표시 */}
-      {weddingConfig.venue.groomShuttle && (
-        <ShuttleCard>
-          <ShuttleCardHeader onClick={() => toggleShuttle('groom')} $isExpanded={expandedShuttle === 'groom'}>
-            <CardTitle>신랑측 배차 안내</CardTitle>
-            <ExpandIcon $isExpanded={expandedShuttle === 'groom'}>
-              {expandedShuttle === 'groom' ? '−' : '+'}
-            </ExpandIcon>
-          </ShuttleCardHeader>
-          
-          {expandedShuttle === 'groom' && (
-            <ShuttleContent>
-              <ShuttleInfo>
-                <ShuttleLabel>탑승 장소</ShuttleLabel>
-                <ShuttleText>{formatTextWithLineBreaks(weddingConfig.venue.groomShuttle.location)}</ShuttleText>
-              </ShuttleInfo>
-              <ShuttleInfo>
-                <ShuttleLabel>출발 시간</ShuttleLabel>
-                <ShuttleText>{weddingConfig.venue.groomShuttle.departureTime}</ShuttleText>
-              </ShuttleInfo>
-              <ShuttleInfo>
-                <ShuttleLabel>인솔자</ShuttleLabel>
-                <ShuttleText>
-                  {weddingConfig.venue.groomShuttle.contact.name} ({weddingConfig.venue.groomShuttle.contact.tel})
-                  <ShuttleCallButton href={`tel:${weddingConfig.venue.groomShuttle.contact.tel}`}>
-                    전화
-                  </ShuttleCallButton>
-                </ShuttleText>
-              </ShuttleInfo>
-            </ShuttleContent>
+    <Section $bgColor={bgColor}>
+      <SectionHeading eyebrow="Location" title="오시는 길" />
+
+      <Reveal>
+        <VenueName>{venue.name}</VenueName>
+        <VenueAddress>{venue.address}</VenueAddress>
+        <VenueTel href={`tel:${venue.tel}`}>
+          <PhoneIcon size={14} />
+          {venue.tel}
+        </VenueTel>
+      </Reveal>
+
+      <Reveal>
+        <MapFrame>
+          {mapError ? (
+            <MapFallback>
+              <FallbackPin aria-hidden="true" />
+              <strong>{venue.name}</strong>
+              <span>지도를 불러오지 못했습니다. 아래 지도 앱으로 확인해 주세요.</span>
+            </MapFallback>
+          ) : (
+            <>
+              <MapCanvas ref={mapRef} />
+              {!mapLoaded && <MapLoading>지도를 불러오는 중입니다</MapLoading>}
+              {mapLoaded && (
+                <MapLockButton
+                  type="button"
+                  onClick={() => setMapUnlocked((current) => !current)}
+                  aria-pressed={mapUnlocked}
+                >
+                  {mapUnlocked ? <UnlockIcon /> : <LockIcon />}
+                  {mapUnlocked ? '지도 고정하기' : '지도 움직이기'}
+                </MapLockButton>
+              )}
+            </>
           )}
-        </ShuttleCard>
+        </MapFrame>
+
+        <NavigatorList>
+          {navigators.map((navigator) => (
+            <NavigatorButton key={navigator.label} type="button" onClick={navigator.onClick}>
+              {navigator.icon ? (
+                <Image src={navigator.icon} alt="" width={30} height={30} />
+              ) : (
+                <Monogram aria-hidden="true">T</Monogram>
+              )}
+              <span>{navigator.label}</span>
+            </NavigatorButton>
+          ))}
+        </NavigatorList>
+      </Reveal>
+
+      <Reveal>
+        <InfoCard>
+          <InfoRow>
+            <InfoIcon>
+              <SubwayIcon />
+            </InfoIcon>
+            <div>
+              <InfoLabel>지하철</InfoLabel>
+              <InfoText>{venue.transportation.subway}</InfoText>
+            </div>
+          </InfoRow>
+          <InfoRow>
+            <InfoIcon>
+              <BusIcon />
+            </InfoIcon>
+            <div>
+              <InfoLabel>버스</InfoLabel>
+              <InfoText>{venue.transportation.bus}</InfoText>
+            </div>
+          </InfoRow>
+          <InfoRow>
+            <InfoIcon>
+              <CarIcon />
+            </InfoIcon>
+            <div>
+              <InfoLabel>주차</InfoLabel>
+              <InfoText>{venue.parking}</InfoText>
+            </div>
+          </InfoRow>
+        </InfoCard>
+      </Reveal>
+
+      {/* 신랑·신부측 배차 안내 - 정보가 있을 때만 표시 */}
+      {shuttles.some((shuttle) => shuttle.info) && (
+        <Reveal>
+          <ShuttleList>
+            {shuttles.map(
+              ({ side, title, info }) =>
+                info && (
+                  <Accordion
+                    key={side}
+                    title={title}
+                    open={expandedShuttle === side}
+                    onToggle={() => toggleShuttle(side)}
+                  >
+                    <ShuttleContent>
+                      <ShuttleItem>
+                        <InfoLabel>탑승 장소</InfoLabel>
+                        <InfoText>{info.location}</InfoText>
+                      </ShuttleItem>
+                      <ShuttleItem>
+                        <InfoLabel>출발 시간</InfoLabel>
+                        <InfoText>{info.departureTime}</InfoText>
+                      </ShuttleItem>
+                      <ShuttleItem>
+                        <InfoLabel>인솔자</InfoLabel>
+                        <ShuttleContact>
+                          <InfoText>
+                            {info.contact.name} ({info.contact.tel})
+                          </InfoText>
+                          <ShuttleCallButton href={`tel:${info.contact.tel}`}>
+                            <PhoneIcon size={13} />
+                            전화
+                          </ShuttleCallButton>
+                        </ShuttleContact>
+                      </ShuttleItem>
+                    </ShuttleContent>
+                  </Accordion>
+                )
+            )}
+          </ShuttleList>
+        </Reveal>
       )}
-      
-      {/* 신부측 배차 안내 - 정보가 있을 때만 표시 */}
-      {weddingConfig.venue.brideShuttle && (
-        <ShuttleCard>
-          <ShuttleCardHeader onClick={() => toggleShuttle('bride')} $isExpanded={expandedShuttle === 'bride'}>
-            <CardTitle>신부측 배차 안내</CardTitle>
-            <ExpandIcon $isExpanded={expandedShuttle === 'bride'}>
-              {expandedShuttle === 'bride' ? '−' : '+'}
-            </ExpandIcon>
-          </ShuttleCardHeader>
-          
-          {expandedShuttle === 'bride' && (
-            <ShuttleContent>
-              <ShuttleInfo>
-                <ShuttleLabel>탑승 장소</ShuttleLabel>
-                <ShuttleText>{formatTextWithLineBreaks(weddingConfig.venue.brideShuttle.location)}</ShuttleText>
-              </ShuttleInfo>
-              <ShuttleInfo>
-                <ShuttleLabel>출발 시간</ShuttleLabel>
-                <ShuttleText>{weddingConfig.venue.brideShuttle.departureTime}</ShuttleText>
-              </ShuttleInfo>
-              <ShuttleInfo>
-                <ShuttleLabel>인솔자</ShuttleLabel>
-                <ShuttleText>
-                  {weddingConfig.venue.brideShuttle.contact.name} ({weddingConfig.venue.brideShuttle.contact.tel})
-                  <ShuttleCallButton href={`tel:${weddingConfig.venue.brideShuttle.contact.tel}`}>
-                    전화
-                  </ShuttleCallButton>
-                </ShuttleText>
-              </ShuttleInfo>
-            </ShuttleContent>
-          )}
-        </ShuttleCard>
-      )}
-    </VenueSectionContainer>
+    </Section>
   );
 };
 
-const VenueSectionContainer = styled.section<{ $bgColor: 'white' | 'beige' }>`
-  padding: 4rem 1.5rem;
-  text-align: center;
-  background-color: ${props => props.$bgColor === 'beige' ? '#F8F6F2' : 'white'};
-`;
-
-const SectionTitle = styled.h2`
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2rem;
-  font-weight: 500;
-  font-size: 1.5rem;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--secondary-color);
-  }
-`;
-
-const VenueInfo = styled.div`
-  margin-bottom: 1.5rem;
-`;
-
 const VenueName = styled.h3`
-  font-size: 1.25rem;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
+  font-size: 1.1875rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.06em;
+  color: var(--ink);
 `;
 
 const VenueAddress = styled.p`
-  margin-bottom: 0.5rem;
+  margin-top: 0.625rem;
+  white-space: pre-line;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
 `;
 
 const VenueTel = styled.a`
-  color: var(--secondary-color);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.875rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 0.875rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.03em;
 `;
 
-const MapContainer = styled.div`
-  height: 16rem;
-  margin-bottom: 1rem;
-  background-color: #f1f1f1;
-  border-radius: 8px;
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
+const MapFrame = styled.div`
   position: relative;
-`;
-
-const StaticMapContainer = styled.div`
-  height: 16rem;
-  margin-bottom: 1rem;
-  border-radius: 8px;
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
-  position: relative;
+  height: 18.5rem;
+  max-width: 26rem;
+  margin: 2rem auto 0;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius);
+  background-color: var(--ivory);
   overflow: hidden;
+  /* 사파리에서 둥근 모서리 밖으로 지도가 삐져나오지 않게 */
+  isolation: isolate;
 `;
 
-const StaticMapImage = styled.img`
+const MapCanvas = styled.div`
   width: 100%;
   height: 100%;
-  object-fit: cover;
-`;
-
-const MapOverlay = styled.div`
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  padding: 1rem;
-  text-align: center;
 `;
 
 const MapLoading = styled.div`
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: var(--text-medium);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  color: var(--ink-faint);
 `;
 
-const NavigateButtonsContainer = styled.div`
+const MapLockButton = styled.button`
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 0.75rem;
+  font-weight: var(--w-strong);
+  color: var(--ink);
+  cursor: pointer;
+`;
+
+const MapFallback = styled.div`
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
-`;
-
-const NavigateButton = styled.button<{ $mapType?: 'naver' | 'kakao' | 'tmap' }>`
-  flex: 1;
-  min-width: 6rem;
-  background-color: var(--secondary-color);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 0.5rem 0.5rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background-color: #c4a986;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-  }
-  
-  &:active {
-    transform: translateY(1px);
-  }
-  
-  &:after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 5px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.5);
-    opacity: 0;
-    border-radius: 100%;
-    transform: scale(1, 1) translate(-50%);
-    transform-origin: 50% 50%;
-  }
-  
-  &:active:after {
-    animation: ripple 0.6s ease-out;
-  }
-  
-  @keyframes ripple {
-    0% {
-      transform: scale(0, 0);
-      opacity: 0.5;
-    }
-    20% {
-      transform: scale(25, 25);
-      opacity: 0.3;
-    }
-    100% {
-      opacity: 0;
-      transform: scale(40, 40);
-    }
-  }
-`;
-
-const Card = styled.div`
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+  height: 100%;
   padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
+
+  strong {
+    font-size: 1rem;
+    font-weight: var(--w-strong);
+    color: var(--ink);
+  }
+
+  span {
+    font-size: 0.8125rem;
+    color: var(--ink-faint);
+  }
+`;
+
+const FallbackPin = styled.i`
+  width: 12px;
+  height: 12px;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+`;
+
+const NavigatorList = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  max-width: 26rem;
+  margin: 0.75rem auto 0;
+`;
+
+const NavigatorButton = styled.button`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 0.25rem 0.75rem;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-btn);
+  cursor: pointer;
+  transition: border-color 0.25s ease, transform 0.15s ease;
+
+  img {
+    border-radius: 8px;
+  }
+
+  span {
+    font-size: 0.75rem;
+    font-weight: var(--w-strong);
+    line-height: 1.2;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--accent);
+    }
+  }
+`;
+
+const Monogram = styled.i`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: 1.0625rem;
+  line-height: 1;
+`;
+
+const InfoCard = styled.div`
+  max-width: 26rem;
+  margin: 2rem auto 0;
+  padding: 0 1.25rem;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-card);
   text-align: left;
 `;
 
-const TransportCard = styled(Card)``;
-const ParkingCard = styled(Card)``;
-const ShuttleCard = styled(Card)`
-  padding: 0;
-  overflow: hidden;
-`;
+const InfoRow = styled.div`
+  display: flex;
+  gap: 0.875rem;
+  padding: 1.25rem 0;
 
-const CardTitle = styled.h4`
-  font-weight: 500;
-  margin-bottom: 1rem;
-  font-size: 1rem;
-`;
-
-const TransportItem = styled.div`
-  margin-bottom: 1rem;
-`;
-
-const TransportLabel = styled.p`
-  font-weight: 500;
-  font-size: 0.875rem;
-`;
-
-const TransportText = styled.p`
-  font-size: 0.875rem;
-  color: var(--text-medium);
-  white-space: pre-line;
-`;
-
-const ShuttleInfo = styled.div`
-  margin-bottom: 1rem;
-  
-  &:last-child {
-    margin-bottom: 0;
+  & + & {
+    border-top: 1px solid var(--line);
   }
 `;
 
-const ShuttleLabel = styled.p`
-  font-weight: 500;
-  font-size: 0.875rem;
+const InfoIcon = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: var(--accent);
 `;
 
-const ShuttleText = styled.p`
+const InfoLabel = styled.p`
+  font-size: 0.9375rem;
+  font-weight: var(--w-strong);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+
+  [data-design='doodle'] & {
+    font-size: 1.0625rem;
+  }
+`;
+
+const InfoText = styled.p`
+  margin-top: 0.25rem;
+  white-space: pre-line;
   font-size: 0.875rem;
-  color: var(--text-medium);
+  line-height: 1.7;
+  color: var(--ink-soft);
+
+  [data-design='doodle'] & {
+    font-size: 0.9375rem;
+  }
+`;
+
+const ShuttleList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 26rem;
+  margin: 0.75rem auto 0;
+`;
+
+const ShuttleContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+`;
+
+const ShuttleItem = styled.div``;
+
+const ShuttleContact = styled.div`
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 `;
 
 const ShuttleCallButton = styled.a`
-  background-color: var(--secondary-color);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.8rem;
-  text-decoration: none;
-  margin-left: 0.5rem;
-  position: relative;
-  overflow: hidden;
-  
-  &:active {
-    transform: translateY(1px);
-  }
-  
-  &:after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 5px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.5);
-    opacity: 0;
-    border-radius: 100%;
-    transform: scale(1, 1) translate(-50%);
-    transform-origin: 50% 50%;
-  }
-  
-  &:active:after {
-    animation: ripple 0.6s ease-out;
-  }
-`;
-
-const ShuttleCardHeader = styled.div<{ $isExpanded: boolean }>`
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
-  padding: 1.5rem;
-  cursor: pointer;
-  border-bottom: ${props => props.$isExpanded ? '1px solid #eee' : 'none'};
-  
-  h4 {
-    margin: 0;
-  }
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 0.75rem;
+  font-weight: var(--w-strong);
 `;
 
-const ExpandIcon = styled.span<{ $isExpanded: boolean }>`
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--secondary-color);
-  transition: transform 0.3s ease;
-  transform: ${props => props.$isExpanded ? 'rotate(0deg)' : 'rotate(0deg)'};
-`;
-
-const ShuttleContent = styled.div`
-  padding: 1rem 1.5rem 1.5rem;
-`;
-
-type MapButtonProps = {
-  onClick: () => void;
-  imgSrc: string;
-  alt: string;
-};
-
-const StyledMapButton = styled.a`
-  display: inline-block;
-  cursor: pointer; /* 👈 포인터 커서 지정 */
-  
-  img {
-    width: 48px;
-    height: 48px;
-    transition: transform 0.2s ease;
-  }
-
-  &:hover img {
-    transform: scale(1.1); /* 👈 호버 시 확대 효과 */
-  }
-`;
-
-const MapButton = ({ onClick, imgSrc, alt }: MapButtonProps) => (
-  <StyledMapButton onClick={onClick} target="_blank">
-    <img width="48" src={imgSrc} alt={alt} />
-  </StyledMapButton>
-);
-
-export default VenueSection; 
+export default VenueSection;

@@ -37,7 +37,8 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
 
   // 2안(낙서 그림)은 필름 스트립 대신, 사진을 좌우로 한 장씩 넘겨 보는 방식을 쓴다
   const design = useDesign();
-  const galleryLayout = design === 'doodle' ? 'scroll' : weddingConfig.gallery.layout || 'strip';
+  const galleryLayout =
+    design === 'doodle' ? 'scroll' : design === 'lock' ? 'grid' : weddingConfig.gallery.layout || 'strip';
   const isExpanded = expandedIndex >= 0;
 
   // API에서 갤러리 이미지 목록 가져오기 (실패하면 설정 파일의 목록 사용)
@@ -634,6 +635,14 @@ const GalleryGrid = styled.div`
     gap: 1rem 0.875rem;
     padding: 0 0.25rem;
   }
+
+  /* 3안: 휴대폰 사진 앱처럼 정사각형 사진을 세 칸씩 촘촘히 */
+  [data-design='lock'] & {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
 `;
 
 /* 다섯 장마다 한 장은 두 칸을 모두 차지하는 큰 사진으로 리듬을 준다 */
@@ -664,6 +673,13 @@ const GridItem = styled.button<{ $featured: boolean }>`
 
   [data-design='doodle'] &:nth-child(3n) {
     rotate: 0.6deg;
+  }
+
+  /* 3안: 큰 사진 없이 모두 같은 크기 (둥근 모서리는 바깥 틀이 맡는다) */
+  [data-design='lock'] & {
+    grid-column: auto;
+    aspect-ratio: 1;
+    border-radius: 0;
   }
 
   @media (hover: hover) {

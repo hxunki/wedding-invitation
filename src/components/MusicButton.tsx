@@ -175,6 +175,15 @@ const Button = styled.button<{ $open: boolean }>`
     border-width: 2px;
     background-color: var(--paper);
   }
+
+  /* 3안: 맨 위 구석, 알림 카드와 같은 반투명 유리 */
+  [data-design='lock'] & {
+    top: calc(0.875rem + env(safe-area-inset-top, 0px));
+    border-color: transparent;
+    background-color: rgba(246, 246, 246, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+  }
 `;
 
 const Label = styled.span<{ $open: boolean }>`

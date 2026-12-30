@@ -144,6 +144,13 @@ const BigDate = styled.p`
   line-height: 1.15;
   letter-spacing: 0.08em;
   color: var(--ink);
+
+  /* 3안: 굵은 고딕이라 글자 사이를 좁힌다 */
+  [data-design='lock'] & {
+    font-size: 2.25rem;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
 `;
 
 const DateLine = styled.p`

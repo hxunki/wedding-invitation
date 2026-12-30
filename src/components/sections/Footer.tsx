@@ -54,6 +54,20 @@ const FooterContainer = styled.footer`
   color: var(--footer-ink);
   transition: background-color 0.6s ease;
   text-align: center;
+
+  /*
+   * 3안: 처음의 잠금화면으로 돌아와 끝난다.
+   * 한 화면을 통째로 차지하고, 시계가 있던 자리에 감사 인사가, 맨 아래에 두 사람 이름이 온다.
+   * (여기까지 내려오면 배경 사진이 다시 또렷해진다: src/components/lock/art.tsx)
+   */
+  [data-design='lock'] & {
+    position: relative;
+    display: flex;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+    text-shadow: 0 1px 16px rgba(0, 0, 0, 0.4);
+  }
 `;
 
 const FooterContent = styled.div`
@@ -62,6 +76,11 @@ const FooterContent = styled.div`
   align-items: center;
   max-width: 26rem;
   margin: 0 auto;
+
+  [data-design='lock'] & {
+    flex: 1;
+    width: 100%;
+  }
 `;
 
 /* 2안: 맺음 인사 위의 하트 낙서 */
@@ -79,6 +98,13 @@ const ThankYou = styled.p`
   font-size: 2rem;
   line-height: 1.1;
   letter-spacing: 0.01em;
+
+  /* 3안: 잠금화면의 시계만큼 크게 */
+  [data-design='lock'] & {
+    font-size: 3.5rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
 `;
 
 const ClosingMessage = styled.p`
@@ -87,6 +113,14 @@ const ClosingMessage = styled.p`
   font-size: 0.9375rem;
   line-height: 1.9;
   opacity: 0.72;
+
+  [data-design='lock'] & {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.6;
+    opacity: 0.94;
+  }
 `;
 
 const Signature = styled.p`
@@ -97,6 +131,13 @@ const Signature = styled.p`
   font-size: 1.0625rem;
   font-weight: var(--w-strong);
   letter-spacing: 0.14em;
+
+  /* 3안: 이름은 화면 맨 아래로 내린다 */
+  [data-design='lock'] & {
+    margin-top: auto;
+    padding-top: 2rem;
+    letter-spacing: 0.04em;
+  }
 
   i {
     font-family: var(--font-display);
@@ -115,6 +156,12 @@ const SignatureDate = styled.p`
   font-size: 0.9375rem;
   letter-spacing: 0.06em;
   opacity: 0.6;
+
+  [data-design='lock'] & {
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+  }
 `;
 
 const Copyright = styled.p`
@@ -131,6 +178,13 @@ const Copyright = styled.p`
     border-top-color: rgba(28, 28, 28, 0.2);
     color: rgba(28, 28, 28, 0.6);
   }
+
+  /* 3안은 사진 위라서 조금 더 또렷하게 */
+  [data-design='lock'] & {
+    margin-top: 1.5rem;
+    border-top-color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.78);
+  }
 `;
 
 const Credits = styled.p`
@@ -141,6 +195,10 @@ const Credits = styled.p`
 
   [data-design='doodle'] & {
     color: rgba(28, 28, 28, 0.45);
+  }
+
+  [data-design='lock'] & {
+    color: rgba(255, 255, 255, 0.62);
   }
 `;
 

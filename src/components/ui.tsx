@@ -5,6 +5,7 @@ import styled, { css } from 'styled-components';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useDesign } from './design';
 import { DoodleIcon, DoodleIconName, Squiggle } from './doodle/art';
+import { AppIcon, AppIconName } from './lock/art';
 
 /* ------------------------------------------------------------------ */
 /* 섹션 레이아웃                                                        */
@@ -23,6 +24,15 @@ export const Section = styled.section<{ $bgColor?: SectionTone }>`
 
   @media (max-width: 360px) {
     padding: 4.5rem 1.25rem;
+  }
+
+  /* 3안: 구역 하나가 흐린 배경 위에 뜬 카드 한 장이다 */
+  [data-design='lock'] & {
+    margin: 0 0.75rem 0.75rem;
+    padding: 1.25rem 1.125rem 1.75rem;
+    border-radius: 1.75rem;
+    background-color: rgba(247, 247, 249, 0.94);
+    box-shadow: 0 1.5rem 2.5rem -1.75rem rgba(0, 0, 0, 0.5);
   }
 `;
 
@@ -102,6 +112,40 @@ const DOODLE_ICONS: Record<string, DoodleIconName> = {
   'With Heart': 'gift',
 };
 
+/* 3안의 구역 머리말: 알림처럼 [앱 아이콘 | 앱 이름 / 제목] */
+const LOCK_APPS: Record<string, { name: string; icon: AppIconName }> = {
+  Invitation: { name: '메시지', icon: 'message' },
+  Calendar: { name: '캘린더', icon: 'calendar' },
+  Location: { name: '지도', icon: 'map' },
+  Gallery: { name: '사진', icon: 'photos' },
+  'R.S.V.P.': { name: '미리 알림', icon: 'check' },
+  'With Heart': { name: '지갑', icon: 'wallet' },
+};
+
+const AppHead = styled.header`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  text-align: left;
+
+  div > small {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink-faint);
+  }
+
+  h2 {
+    font-size: 1.1875rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+`;
+
 const TitleRule = styled.span`
   display: block;
   width: 1px;
@@ -118,8 +162,24 @@ interface SectionHeadingProps {
 
 /** 섹션 머리말: 영문 라벨 + 한글 제목 (2안은 작은 그림과 물결 밑줄이 붙는다) */
 export const SectionHeading = ({ eyebrow, title }: SectionHeadingProps) => {
-  const doodle = useDesign() === 'doodle';
+  const design = useDesign();
+  const doodle = design === 'doodle';
   const icon = DOODLE_ICONS[eyebrow];
+  const app = LOCK_APPS[eyebrow];
+
+  if (design === 'lock' && app) {
+    return (
+      <Reveal>
+        <AppHead>
+          <AppIcon name={app.icon} />
+          <div>
+            <small>{app.name}</small>
+            <h2>{title}</h2>
+          </div>
+        </AppHead>
+      </Reveal>
+    );
+  }
 
   return (
     <Reveal>

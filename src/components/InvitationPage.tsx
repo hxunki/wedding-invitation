@@ -7,6 +7,7 @@ import MainSection from './sections/MainSection';
 import MusicButton from './MusicButton';
 import { Design, DesignContext } from './design';
 import { DoodleDefs } from './doodle/art';
+import { LockWall } from './lock/art';
 import { weddingConfig } from '../config/wedding-config';
 
 // 섹션이 내려받아지는 동안 자리를 잡아 두는 빈 칸 (글자 대신 조용한 여백)
@@ -32,6 +33,11 @@ const RsvpSection = dynamic(() => import('./sections/RsvpSection'));
 const AccountSection = dynamic(() => import('./sections/AccountSection'));
 const Footer = dynamic(() => import('./sections/Footer'));
 
+/* 휴대폰 브라우저의 주소창 색 (적지 않은 안은 app/layout.tsx 의 기본값인 검정) */
+const THEME_COLORS: Partial<Record<Design, string>> = {
+  doodle: '#FFFFFF',
+};
+
 interface InvitationPageProps {
   /** 어떤 디자인 안으로 그릴지 (src/components/design.tsx) */
   design: Design;
@@ -45,10 +51,11 @@ export default function InvitationPage({ design }: InvitationPageProps) {
 
   // 휴대폰 브라우저의 주소창 색을 디자인 바탕색에 맞춘다 (기본값은 1안의 검정)
   useEffect(() => {
-    if (design !== 'doodle') return;
+    const color = THEME_COLORS[design];
+    if (!color) return;
     const meta = document.querySelector('meta[name="theme-color"]');
     const before = meta?.getAttribute('content');
-    meta?.setAttribute('content', '#FFFFFF');
+    meta?.setAttribute('content', color);
     return () => {
       if (before) meta?.setAttribute('content', before);
     };
@@ -90,6 +97,8 @@ export default function InvitationPage({ design }: InvitationPageProps) {
     <DesignContext.Provider value={design}>
       <Frame data-design={design}>
         {design === 'doodle' && <DoodleDefs />}
+        {/* 3안: 화면 뒤에 붙어 있는 배경 사진. 틀의 맨 앞에 있어야 끝까지 따라 내려온다 */}
+        {design === 'lock' && <LockWall />}
         <MainSection />
         <InvitationSection bgColor={sectionColorMap['invitation']} />
         <DateSection bgColor={sectionColorMap['date']} />
@@ -120,6 +129,11 @@ const Frame = styled.main`
   overflow-x: clip;
   counter-reset: scene;
   transition: background-color 0.6s ease;
+
+  /* 3안: 바탕은 배경 사진이 덮는다 */
+  &[data-design='lock'] {
+    background-color: #0e0e10;
+  }
 
   @media (min-width: 431px) {
     box-shadow: 0 0 0 1px rgba(44, 40, 37, 0.04), 0 24px 80px rgba(44, 40, 37, 0.14);

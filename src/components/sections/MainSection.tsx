@@ -9,6 +9,7 @@ import HeroFilm from '../hero/HeroFilm';
 
 // 2안의 첫 화면은 2안을 열 때만 내려받는다
 const HeroDoodle = dynamic(() => import('../hero/HeroDoodle'));
+const HeroLock = dynamic(() => import('../hero/HeroLock'));
 
 const watermarkId = weddingConfig.meta._jwk_watermark_id || 'JWK-NonCommercial';
 
@@ -18,7 +19,7 @@ const MainSection = () => {
 
   return (
     <MainSectionContainer className={`wedding-container jwk-${watermarkId.slice(0, 8)}-main`}>
-      {design === 'doodle' ? <HeroDoodle /> : <HeroFilm />}
+      {design === 'doodle' ? <HeroDoodle /> : design === 'lock' ? <HeroLock /> : <HeroFilm />}
       <HiddenWatermark aria-hidden="true">{watermarkId}</HiddenWatermark>
     </MainSectionContainer>
   );

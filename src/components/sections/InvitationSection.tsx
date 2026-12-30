@@ -3,6 +3,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { useDesign } from '../design';
 import { Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface InvitationSectionProps {
@@ -13,6 +14,7 @@ const hasText = (value?: string) => Boolean(value && value.trim() !== '');
 
 const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
   const { invitation } = weddingConfig;
+  const design = useDesign();
 
   // 빈 줄을 기준으로 문단을 나눠 문단마다 차례로 떠오르게 한다
   const paragraphs = invitation.message.split(/\n\s*\n/);
@@ -26,13 +28,27 @@ const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
     <Section $bgColor={bgColor}>
       <SectionHeading eyebrow="Invitation" title="소중한 분들을 초대합니다" />
 
-      <Message>
-        {paragraphs.map((paragraph, index) => (
-          <Reveal key={index} delay={index * 0.12}>
-            <Paragraph>{paragraph}</Paragraph>
-          </Reveal>
-        ))}
-      </Message>
+      {design === 'lock' ? (
+        /* 3안: 두 사람이 보낸 메시지처럼 문단마다 말풍선 하나 */
+        <Chat>
+          <ChatFrom>
+            {invitation.groom.name} ♥ {invitation.bride.name}
+          </ChatFrom>
+          {paragraphs.map((paragraph, index) => (
+            <Reveal key={index} delay={index * 0.12}>
+              <Bubble $last={index === paragraphs.length - 1}>{paragraph}</Bubble>
+            </Reveal>
+          ))}
+        </Chat>
+      ) : (
+        <Message>
+          {paragraphs.map((paragraph, index) => (
+            <Reveal key={index} delay={index * 0.12}>
+              <Paragraph>{paragraph}</Paragraph>
+            </Reveal>
+          ))}
+        </Message>
+      )}
 
       <Reveal>
         <Ornament aria-hidden="true">
@@ -83,12 +99,45 @@ const Paragraph = styled.p`
   color: var(--ink);
 `;
 
+const Chat = styled.div`
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  text-align: left;
+`;
+
+/* 말풍선 위의 보낸 사람 이름 */
+const ChatFrom = styled.p`
+  margin: 0 0 0.125rem 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-faint);
+`;
+
+/* 받은 메시지 말풍선. 마지막 것만 꼬리 쪽 모서리가 뾰족하다 */
+const Bubble = styled.p<{ $last: boolean }>`
+  padding: 0.6875rem 0.9375rem;
+  border-radius: 1.25rem;
+  border-bottom-left-radius: ${(props) => (props.$last ? '0.3125rem' : '1.25rem')};
+  background-color: #e6e6ea;
+  white-space: pre-line;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+`;
+
 const Ornament = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
   margin: 3rem auto;
+
+  /* 3안: 장식 없이 바로 연락처 카드로 이어진다 */
+  [data-design='lock'] & {
+    display: none;
+  }
 
   span {
     width: 2.75rem;
@@ -113,6 +162,14 @@ const FamilyList = styled.div`
   column-gap: 0.5rem;
   row-gap: 0.875rem;
   line-height: 1.6;
+
+  /* 3안: 흰 연락처 카드 */
+  [data-design='lock'] & {
+    margin-top: 1.25rem;
+    padding: 1.125rem 1rem;
+    border-radius: var(--radius);
+    background-color: var(--surface);
+  }
 `;
 
 /* 줄마다 [부모님 | 관계 | 이름] 세 칸이 위아래로 맞춰지도록 칸만 빌려 쓴다 */

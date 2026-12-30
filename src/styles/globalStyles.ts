@@ -201,6 +201,57 @@ export const GlobalStyle = createGlobalStyle`
     background-color: #ECEEF1;
   }
 
+  /* ───────── 3안: 잠금화면 (주소 /3) ───────── */
+
+  /*
+   * 휴대폰 화면처럼: 흐린 배경 사진 위에 밝은 카드, 검은 글자, 포인트는 하트 아이콘의 분홍 하나.
+   * 글꼴은 휴대폰 기본 글꼴과 닮은 고딕 한 가지만 쓴다.
+   */
+  [data-design='lock'] {
+    --paper: #F7F7F9;
+    --ivory: #EEEEF2;
+    --surface: #FFFFFF;
+
+    --ink: #0C0C0D;
+    --ink-soft: #48484D;
+    --ink-faint: #8A8A8F;
+    --line: rgba(60, 60, 67, 0.13);
+    --edge: rgba(60, 60, 67, 0.1);
+    --edge-w: 1px;
+
+    --accent: #FF2D55;
+    --accent-deep: #E61E47;
+    --accent-soft: rgba(255, 45, 85, 0.12);
+    --on-accent: #FFFFFF;
+    --rose: #FF3B30;
+    --sat: #0A7AFF;
+
+    --font-body: ${SANS};
+    --font-serif: var(--font-body);
+    --font-heading: ${SANS};
+    --font-display: ${SANS};
+    --display-weight: 700;
+    --w-body: 400;
+    --w-strong: 600;
+    --w-heading: 700;
+
+    --radius: 1.125rem;
+    --radius-sm: 0.75rem;
+    --radius-pill: 999px;
+    --radius-img: 0.875rem;
+
+    --footer-bg: transparent;
+    --footer-ink: #FFFFFF;
+
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: var(--w-body);
+  }
+
+  html:has([data-design='lock']) body {
+    background-color: #060607;
+  }
+
   html {
     font-size: 16px;
     -webkit-text-size-adjust: 100%;

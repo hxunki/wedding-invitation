@@ -214,8 +214,8 @@ export const weddingConfig = {
 
   // RSVP 설정
   rsvp: {
-    enabled: false, // RSVP 섹션 표시 여부
-    showMealOption: false, // 식사 여부 입력 옵션 표시 여부
+    enabled: true, // 참석 여부 구역과 참석 창 표시 여부
+    showMealOption: true, // 참석 창에서 식사 여부도 물을지
   },
 
   // 배경음악

@@ -12,6 +12,8 @@ import { LockWall } from './lock/art';
 // 4안·5안에만 쓰이는 부품은 그 안을 열 때만 내려받는다
 const MiniPlayer = dynamic(() => import('./player/MiniPlayer'), { ssr: false });
 const StoryPager = dynamic(() => import('./story/StoryPager'));
+// 참석 창은 단추를 눌러야 뜨므로 화면이 그려진 뒤에 내려받는다
+const RsvpSheet = dynamic(() => import('./rsvp/RsvpSheet'), { ssr: false });
 import { weddingConfig } from '../config/wedding-config';
 
 // 섹션이 내려받아지는 동안 자리를 잡아 두는 빈 칸 (글자 대신 조용한 여백)
@@ -135,6 +137,7 @@ export default function InvitationPage({ design }: InvitationPageProps) {
         )}
         {design === 'player' && <MiniPlayer />}
         <MusicButton />
+        {showRsvp && <RsvpSheet />}
       </Frame>
     </DesignContext.Provider>
   );

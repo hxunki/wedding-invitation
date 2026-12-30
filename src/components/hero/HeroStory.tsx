@@ -1,5 +1,6 @@
 'use client';
 
+import { openRsvp } from '../../lib/rsvp';
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import Image from 'next/image';
@@ -107,7 +108,7 @@ const HeroStory = () => {
       <Bottom>
         <Hint>화면을 누르면 다음 장으로 넘어갑니다</Hint>
         <Reply>
-          <button type="button" onClick={() => story.goTo(showRsvp ? 'rsvp' : 'venue')} data-wide="true">
+          <button type="button" onClick={() => (showRsvp ? openRsvp() : story.goTo('venue'))} data-wide="true">
             {showRsvp ? '참석 여부 알려 주기' : '오시는 길 보기'}
           </button>
           <button type="button" onClick={() => story.goTo('account')} aria-label="마음 전하실 곳">

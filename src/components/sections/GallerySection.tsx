@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -242,8 +243,8 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
   if (isLoading) {
     return (
       <Section $bgColor={bgColor}>
-        <SectionHeading eyebrow="Gallery" title="우리의 순간" />
-        <Placeholder>사진을 불러오는 중입니다</Placeholder>
+        <SectionHeading eyebrow="Gallery" />
+        <Placeholder>{TEXT.gallery.loading}</Placeholder>
       </Section>
     );
   }
@@ -251,8 +252,8 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
   if (images.length === 0) {
     return (
       <Section $bgColor={bgColor}>
-        <SectionHeading eyebrow="Gallery" title="우리의 순간" />
-        <Placeholder>갤러리 이미지가 없습니다</Placeholder>
+        <SectionHeading eyebrow="Gallery" />
+        <Placeholder>{TEXT.gallery.empty}</Placeholder>
       </Section>
     );
   }
@@ -329,7 +330,7 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
 
   return (
     <Section $bgColor={bgColor} id="gallery">
-      <SectionHeading eyebrow="Gallery" title="우리의 순간" />
+      <SectionHeading eyebrow="Gallery" />
 
       {galleryLayout === 'grid' ? (
         <Reveal>
@@ -385,7 +386,7 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
             {design === 'doodle' && (
               <EndNote data-note="true" aria-hidden="true">
                 <DoodleHeart />
-                <span>오래오래{'\n'}행복할게요!</span>
+                <span>{TEXT.gallery.doodleNote}</span>
               </EndNote>
             )}
           </Carousel>
@@ -418,7 +419,7 @@ const GallerySection = ({ bgColor = 'white' }: GallerySectionProps) => {
             </ArrowButton>
           </CarouselControls>
 
-          <Hint>사진을 누르면 크게 볼 수 있습니다</Hint>
+          <Hint>{TEXT.gallery.hint}</Hint>
         </Reveal>
       )}
 

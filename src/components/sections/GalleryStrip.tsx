@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Image from 'next/image';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui';
 
 interface GalleryStripProps {
@@ -117,8 +118,8 @@ const GalleryStrip = ({ images, onOpen }: GalleryStripProps) => {
   return (
     <Track ref={track} id="gallery">
       <Head>
-        <span aria-hidden="true">Gallery</span>
-        <h2>우리의 순간</h2>
+        <span aria-hidden="true">{TEXT.sections.gallery.label}</span>
+        <h2>{TEXT.sections.gallery.title}</h2>
       </Head>
 
       <Band>
@@ -181,7 +182,7 @@ const GalleryStrip = ({ images, onOpen }: GalleryStripProps) => {
             <ChevronRightIcon size={16} />
           </Arrow>
         </Counter>
-        <Hint>옆으로 밀면 필름이 넘어갑니다 · 사진을 누르면 크게 보입니다</Hint>
+        <Hint>{TEXT.gallery.stripHint}</Hint>
       </Foot>
     </Track>
   );

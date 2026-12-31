@@ -9,6 +9,8 @@ import { shareableUrl } from '../../lib/guest';
 import { useStory } from '../story/StoryPager';
 import { copyText, useToast } from '../ui';
 import { heroData } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { lines } from '../../lib/text';
 
 /*
  * 5안 첫 장 — 스토리
@@ -55,7 +57,7 @@ const HeroStory = () => {
       }
       return;
     }
-    showToast((await copyText(url)) ? '청첩장 주소를 복사했습니다' : '주소를 복사하지 못했습니다');
+    showToast((await copyText(url)) ? TEXT.story.linkCopied : TEXT.story.linkCopyFailed);
   };
 
   return (
@@ -72,11 +74,7 @@ const HeroStory = () => {
       <Shade aria-hidden="true" />
 
       <Words>
-        <Headline>
-          저희,
-          <br />
-          결혼합니다
-        </Headline>
+        <Headline>{lines(TEXT.story.headline)}</Headline>
         <Place>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 21.5s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
@@ -91,25 +89,25 @@ const HeroStory = () => {
           <Count>
             <div>
               <b>{left ? left.d : '–'}</b>
-              <span>일</span>
+              <span>{TEXT.story.days}</span>
             </div>
             <div>
               <b>{left ? pad(left.h) : '–'}</b>
-              <span>시간</span>
+              <span>{TEXT.story.hours}</span>
             </div>
             <div>
               <b>{left ? pad(left.m) : '–'}</b>
-              <span>분</span>
+              <span>{TEXT.story.minutes}</span>
             </div>
           </Count>
         </Sticker>
       </Words>
 
       <Bottom>
-        <Hint>화면을 누르면 다음 장으로 넘어갑니다</Hint>
+        <Hint>{TEXT.story.hint}</Hint>
         <Reply>
           <button type="button" onClick={() => (showRsvp ? openRsvp() : story.goTo('venue'))} data-wide="true">
-            {showRsvp ? '참석 여부 알려 주기' : '오시는 길 보기'}
+            {showRsvp ? TEXT.story.rsvpButton : TEXT.story.venueButton}
           </button>
           <button type="button" onClick={() => story.goTo('account')} aria-label="마음 전하실 곳">
             <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -2,7 +2,9 @@
 
 import React from 'react';
 import styled from 'styled-components';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import { openRsvp } from '../../lib/rsvp';
+import { lines } from '../../lib/text';
 import { GhostButton, PrimaryButton, Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface RsvpSectionProps {
@@ -15,23 +17,19 @@ interface RsvpSectionProps {
  */
 const RsvpSection = ({ bgColor = 'white' }: RsvpSectionProps) => (
   <Section $bgColor={bgColor}>
-    <SectionHeading eyebrow="R.S.V.P." title="참석 여부 알려 주기" />
+    <SectionHeading eyebrow="R.S.V.P." />
 
     <Reveal>
-      <Lead>
-        함께해 주실 수 있는지 미리 알려 주시면
-        <br />
-        정성껏 준비하는 데 큰 도움이 됩니다.
-      </Lead>
+      <Lead>{lines(TEXT.rsvp.lead)}</Lead>
     </Reveal>
 
     <Reveal>
       <Choices>
         <PrimaryButton type="button" onClick={() => openRsvp(true)}>
-          참석할게요
+          {TEXT.rsvp.yes}
         </PrimaryButton>
         <GhostButton type="button" onClick={() => openRsvp(false)}>
-          마음만 전할게요
+          {TEXT.rsvp.no}
         </GhostButton>
       </Choices>
     </Reveal>

@@ -84,6 +84,31 @@
 - **RSVP 설정 (활성화/비활성화)**
 - Slack 알림 설정
 
+### 저장소에 올리고 싶지 않은 정보 (실명·전화·계좌)
+
+`wedding-config.ts`는 저장소(GitHub)에 그대로 올라갑니다. 저장소가 공개라면 실명·전화번호·계좌번호는 이 파일에 적지 말고 아래 두 곳에 적으세요. 거기 적은 값이 `wedding-config.ts`의 값을 덮어씁니다.
+
+| 어디서 볼 때 | 적는 곳 |
+|---|---|
+| 내 컴퓨터 | 맨 위 폴더의 `wedding-private.json` (저장소에 올라가지 않는 파일) |
+| 실제 주소 (Netlify) | 환경 변수 `NEXT_PUBLIC_WEDDING_PRIVATE` |
+
+1. `wedding-private.sample.json`을 복사해 `wedding-private.json`으로 이름을 바꾸고 내용을 채웁니다. 감출 칸만 적으면 됩니다.
+2. `node scripts/private-info.mjs`를 실행하면 한 줄로 바뀐 값이 나옵니다.
+3. 그 한 줄을 Netlify 환경 변수 `NEXT_PUBLIC_WEDDING_PRIVATE`에 넣고 다시 배포합니다.
+
+- 이렇게 넣은 값도 청첩장 화면에는 그대로 보입니다. 감춰지는 곳은 저장소뿐입니다.
+- 계좌번호(`number`)를 `""`로 비우면 그 줄은 나오지 않습니다.
+- 날짜는 `wedding-config.ts`의 `WEDDING_DATE`에서만 바꿉니다.
+
+### 문구 바꾸기
+
+제목, 안내 글, 단추 글자처럼 화면에 나오는 **문구**는 `src/config/wedding-text.ts` 한 곳에 모여 있습니다. (이름·날짜·장소·계좌 같은 정보는 위의 `wedding-config.ts`)
+
+- `{이름}`처럼 중괄호로 싼 말은 화면에서 실제 값으로 바뀝니다. 쓸 수 있는 말은 각 문구 위 설명에 적혀 있습니다.
+- `\n`은 줄바꿈입니다.
+- 요일 이름, 날짜 적는 순서, 화면 낭독용 설명(aria-label), `/links` 도구 화면의 글자는 이 파일에 없습니다.
+
 ### RSVP 섹션 설정
 
 참석 여부 회신 섹션을 표시하거나 숨길 수 있습니다:

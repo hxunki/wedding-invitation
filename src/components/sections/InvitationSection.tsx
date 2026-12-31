@@ -4,6 +4,8 @@ import React from 'react';
 import styled from 'styled-components';
 import { motion } from 'framer-motion';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill } from '../../lib/text';
 import { useDesign } from '../design';
 import { Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
@@ -21,20 +23,20 @@ const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
   const paragraphs = invitation.message.split(/\n\s*\n/);
 
   const families = [
-    { ...invitation.groom, role: '신랑', fallbackLabel: '아들' },
-    { ...invitation.bride, role: '신부', fallbackLabel: '딸' },
+    { ...invitation.groom, role: TEXT.common.groom, fallbackLabel: TEXT.common.son },
+    { ...invitation.bride, role: TEXT.common.bride, fallbackLabel: TEXT.common.daughter },
   ];
 
   return (
     <InviteSection $bgColor={bgColor}>
-      {design !== 'player' && <SectionHeading eyebrow="Invitation" title="소중한 분들을 초대합니다" />}
+      {design !== 'player' && <SectionHeading eyebrow="Invitation" />}
 
       {design === 'player' ? (
         /* 4안: 초대 글이 노래 가사다. 내려 읽는 동안 지나간 줄이 환해진다 */
         <>
           <LyricsHead data-section="Invitation">
-            <b>가사</b>
-            <span>초대의 글</span>
+            <b>{TEXT.player.lyricsLabel}</b>
+            <span>{TEXT.player.lyricsTitle}</span>
           </LyricsHead>
           <Lyrics>
             {paragraphs.map((paragraph, index) => (
@@ -54,7 +56,7 @@ const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
             ))}
           </Lyrics>
           <LyricsHead as="div">
-            <b>만든 사람들</b>
+            <b>{TEXT.player.creditsLabel}</b>
           </LyricsHead>
         </>
       ) : design === 'lock' ? (
@@ -97,7 +99,7 @@ const InvitationSection = ({ bgColor = 'white' }: InvitationSectionProps) => {
                 {parents.length > 0 ? (
                   <>
                     <Parents>{parents.join(' · ')}</Parents>
-                    <Relation>의 {person.label || person.fallbackLabel}</Relation>
+                    <Relation>{fill(TEXT.invitation.relation, { 관계: person.label || person.fallbackLabel })}</Relation>
                   </>
                 ) : (
                   <Relation>{person.role}</Relation>

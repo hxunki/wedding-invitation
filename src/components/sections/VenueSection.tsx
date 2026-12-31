@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import {
   Accordion,
   BusIcon,
@@ -175,21 +176,21 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
   };
 
   const navigators = [
-    { label: '네이버 지도', icon: '/images/map/naver-map.png', onClick: navigateToNaver },
-    { label: '카카오맵', icon: '/images/map/kakao-map.png', onClick: navigateToKakao },
-    { label: '구글 지도', icon: '/images/map/google-map.png', onClick: navigateToGoogle },
+    { label: TEXT.venue.naver, icon: '/images/map/naver-map.png', onClick: navigateToNaver },
+    { label: TEXT.venue.kakao, icon: '/images/map/kakao-map.png', onClick: navigateToKakao },
+    { label: TEXT.venue.google, icon: '/images/map/google-map.png', onClick: navigateToGoogle },
     // public/images/map/tmap-map.png 이 네이버 아이콘과 같은 파일이라 글자 아이콘으로 대신한다
-    { label: '티맵', icon: null, onClick: navigateToTmap },
+    { label: TEXT.venue.tmap, icon: null, onClick: navigateToTmap },
   ];
 
   const shuttles = [
-    { side: 'groom' as const, title: '신랑측 배차 안내', info: venue.groomShuttle },
-    { side: 'bride' as const, title: '신부측 배차 안내', info: venue.brideShuttle },
+    { side: 'groom' as const, title: TEXT.venue.groomShuttle, info: venue.groomShuttle },
+    { side: 'bride' as const, title: TEXT.venue.brideShuttle, info: venue.brideShuttle },
   ];
 
   return (
     <Section $bgColor={bgColor}>
-      <SectionHeading eyebrow="Location" title="오시는 길" />
+      <SectionHeading eyebrow="Location" />
 
       <Reveal>
         <VenueName>{venue.name}</VenueName>
@@ -206,12 +207,12 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
             <MapFallback>
               <FallbackPin aria-hidden="true" />
               <strong>{venue.name}</strong>
-              <span>지도를 불러오지 못했습니다. 아래 지도 앱으로 확인해 주세요.</span>
+              <span>{TEXT.venue.mapFailed}</span>
             </MapFallback>
           ) : (
             <>
               <MapCanvas ref={mapRef} />
-              {!mapLoaded && <MapLoading>지도를 불러오는 중입니다</MapLoading>}
+              {!mapLoaded && <MapLoading>{TEXT.venue.mapLoading}</MapLoading>}
               {mapLoaded && (
                 <MapLockButton
                   type="button"
@@ -219,7 +220,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
                   aria-pressed={mapUnlocked}
                 >
                   {mapUnlocked ? <UnlockIcon /> : <LockIcon />}
-                  {mapUnlocked ? '지도 고정하기' : '지도 움직이기'}
+                  {mapUnlocked ? TEXT.venue.mapLock : TEXT.venue.mapUnlock}
                 </MapLockButton>
               )}
             </>
@@ -247,7 +248,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
               <SubwayIcon />
             </InfoIcon>
             <div>
-              <InfoLabel>지하철</InfoLabel>
+              <InfoLabel>{TEXT.venue.subway}</InfoLabel>
               <InfoText>{venue.transportation.subway}</InfoText>
             </div>
           </InfoRow>
@@ -256,7 +257,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
               <BusIcon />
             </InfoIcon>
             <div>
-              <InfoLabel>버스</InfoLabel>
+              <InfoLabel>{TEXT.venue.bus}</InfoLabel>
               <InfoText>{venue.transportation.bus}</InfoText>
             </div>
           </InfoRow>
@@ -265,7 +266,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
               <CarIcon />
             </InfoIcon>
             <div>
-              <InfoLabel>주차</InfoLabel>
+              <InfoLabel>{TEXT.venue.parking}</InfoLabel>
               <InfoText>{venue.parking}</InfoText>
             </div>
           </InfoRow>
@@ -287,22 +288,22 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
                   >
                     <ShuttleContent>
                       <ShuttleItem>
-                        <InfoLabel>탑승 장소</InfoLabel>
+                        <InfoLabel>{TEXT.venue.shuttlePlace}</InfoLabel>
                         <InfoText>{info.location}</InfoText>
                       </ShuttleItem>
                       <ShuttleItem>
-                        <InfoLabel>출발 시간</InfoLabel>
+                        <InfoLabel>{TEXT.venue.shuttleTime}</InfoLabel>
                         <InfoText>{info.departureTime}</InfoText>
                       </ShuttleItem>
                       <ShuttleItem>
-                        <InfoLabel>인솔자</InfoLabel>
+                        <InfoLabel>{TEXT.venue.shuttleGuide}</InfoLabel>
                         <ShuttleContact>
                           <InfoText>
                             {info.contact.name} ({info.contact.tel})
                           </InfoText>
                           <ShuttleCallButton href={`tel:${info.contact.tel}`}>
                             <PhoneIcon size={13} />
-                            전화
+                            {TEXT.venue.shuttleCall}
                           </ShuttleCallButton>
                         </ShuttleContact>
                       </ShuttleItem>

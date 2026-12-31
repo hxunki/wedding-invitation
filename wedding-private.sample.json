@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "○○ ♥ ○○ 결혼합니다"
+  },
+  "invitation": {
+    "groom": { "name": "신랑 이름", "father": "신랑 아버지", "mother": "신랑 어머니" },
+    "bride": { "name": "신부 이름", "father": "신부 아버지", "mother": "신부 어머니" }
+  },
+  "venue": {
+    "tel": "02-000-0000"
+  },
+  "account": {
+    "groom": { "bank": "은행", "number": "000-000-000000", "holder": "신랑 이름" },
+    "groomFather": { "bank": "은행", "number": "000-000-000000", "holder": "신랑 아버지" },
+    "groomMother": { "bank": "", "number": "", "holder": "" },
+    "bride": { "bank": "은행", "number": "000-000-000000", "holder": "신부 이름" },
+    "brideFather": { "bank": "은행", "number": "000-000-000000", "holder": "신부 아버지" },
+    "brideMother": { "bank": "", "number": "", "holder": "" }
+  }
+}

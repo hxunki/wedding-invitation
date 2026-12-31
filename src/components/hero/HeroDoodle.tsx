@@ -7,6 +7,8 @@ import { readGuest } from '../../lib/guest';
 import { ArrowDown, CoupleDoodle, DoodleHeart, Squiggle } from '../doodle/art';
 import { Reveal } from '../ui';
 import { heroData, rise } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fillNodes } from '../../lib/text';
 
 /*
  * 낙서 그림 (2안)
@@ -21,7 +23,7 @@ import { heroData, rise } from './shared';
 /* 그림이 다 그려지는 데 걸리는 시간(초). 그 뒤에 말풍선이 나온다 */
 const DRAW_SECONDS = 3.2;
 /* 주소에 이름이 없을 때 부르는 말 */
-const DEFAULT_DEAR = '소중한 분';
+const DEFAULT_DEAR = TEXT.common.dear;
 
 const HeroDoodle = () => {
   const hero = heroData();
@@ -38,16 +40,17 @@ const HeroDoodle = () => {
     <>
       <Shell>
         <Kicker>{hero.title}</Kicker>
-        <Headline>우리 결혼해요!</Headline>
+        <Headline>{TEXT.doodle.headline}</Headline>
         <HeadlineLine delay={0.5} />
 
         <Scene>
           {/* 이름은 화면이 준비된 뒤에 그린다 (그 전에 "소중한 분"이 잠깐 비치지 않도록) */}
           {mounted && (
             <Bubble>
-              <b>{guest ?? DEFAULT_DEAR}</b>
               {/* "소중한 분 님"은 어색해서, 이름이 있을 때만 "님"을 붙인다 */}
-              {guest ? ' 님, 와 주실 거죠?' : ', 와 주실 거죠?'}
+              {guest
+                ? fillNodes(TEXT.doodle.bubbleTo, { 이름: <b>{guest}</b> })
+                : fillNodes(TEXT.doodle.bubbleDefault, { 부르는말: <b>{DEFAULT_DEAR}</b> })}
             </Bubble>
           )}
           <CoupleDoodle />
@@ -84,7 +87,7 @@ const HeroDoodle = () => {
               />
             </PhotoFrame>
             <Caption>
-              {hero.digits} <i>우리 결혼하는 날</i>
+              {hero.digits} <i>{TEXT.doodle.photoCaption}</i>
             </Caption>
           </Polaroid>
         </Reveal>

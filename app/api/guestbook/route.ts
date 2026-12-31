@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { weddingText as TEXT } from '../../../src/config/wedding-text';
 import { listGuestbook, parseGuestbook, saveGuestbook, type GuestbookItem } from '../../../src/lib/guestbook-store';
 import { guard, GUARD_REPLY, readSmallJson } from '../../../src/lib/rate-limit';
 
@@ -45,10 +46,10 @@ export async function GET() {
   if (DEMO) return NextResponse.json({ success: true, items: demoItems });
 
   const url = process.env.RSVP_SHEET_URL;
-  if (!url) return failure('아직 방명록을 쓸 준비가 되지 않았습니다.', 503);
+  if (!url) return failure(TEXT.server.guestbookNotReady, 503);
 
   const items = await read(url);
-  if (!items) return failure('방명록을 불러오지 못했습니다.', 503);
+  if (!items) return failure(TEXT.server.guestbookLoadFailed, 503);
 
   return NextResponse.json({ success: true, items });
 }
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
   }
 
   const entry = parseGuestbook(data);
-  if (!entry) return failure('이름과 글을 다시 확인해 주세요.', 400);
+  if (!entry) return failure(TEXT.server.guestbookInvalid, 400);
 
   if (DEMO) {
     demoItems.unshift({ ...entry, at: new Date().toISOString().slice(0, 10) });
@@ -73,14 +74,14 @@ export async function POST(request: Request) {
   }
 
   const url = process.env.RSVP_SHEET_URL;
-  if (!url) return failure('아직 방명록을 쓸 준비가 되지 않았습니다.', 503);
+  if (!url) return failure(TEXT.server.guestbookNotReady, 503);
 
   // 시트 스크립트가 방명록을 아는 판인지 먼저 본다.
   // (옛 판에 그대로 보내면 글이 "참석 답" 탭에 잘못 적힌다)
-  if (!known && !(await read(url, true))) return failure('아직 방명록을 쓸 준비가 되지 않았습니다.', 503);
+  if (!known && !(await read(url, true))) return failure(TEXT.server.guestbookNotReady, 503);
 
   const saved = await saveGuestbook(url, entry).catch(() => false);
-  if (!saved) return failure('글을 남기지 못했습니다. 잠시 뒤에 다시 시도해 주세요.', 502);
+  if (!saved) return failure(TEXT.server.guestbookFailed, 502);
 
   kept = null;
   return NextResponse.json({ success: true });

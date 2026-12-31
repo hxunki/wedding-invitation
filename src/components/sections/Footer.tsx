@@ -3,6 +3,8 @@
 import React from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill } from '../../lib/text';
 import { useDesign } from '../design';
 import { DoodleHeart } from '../doodle/art';
 
@@ -24,10 +26,8 @@ const Footer = () => {
       {/* WeddingInvitation-Footer-NonCommercial DO NOT CHANGE*/}
       <FooterContent>
         {design === 'doodle' && <FooterHeart />}
-        <ThankYou>Thank you</ThankYou>
-        <ClosingMessage>
-          함께해 주시는 모든 분들께{'\n'}감사의 마음을 전합니다
-        </ClosingMessage>
+        <ThankYou>{TEXT.footer.thanks}</ThankYou>
+        <ClosingMessage>{TEXT.footer.message}</ClosingMessage>
         <Signature>
           <span>{invitation.groom.name}</span>
           <i aria-hidden="true">&amp;</i>
@@ -40,11 +40,11 @@ const Footer = () => {
         {design === 'receipt' && (
           <>
             <Barcode aria-hidden="true" />
-            <BarcodeNote>교환 · 환불 불가 — 평생 함께합니다</BarcodeNote>
+            <BarcodeNote>{TEXT.receipt.barcodeNote}</BarcodeNote>
           </>
         )}
 
-        <Copyright>© {currentYear} Hyunmin Park</Copyright>
+        <Copyright>{fill(TEXT.footer.copyright, { 올해: currentYear, 신랑: invitation.groom.name, 신부: invitation.bride.name })}</Copyright>
         {/* 템플릿 라이선스(CC BY-NC-ND)의 저작자 표시 */}
         <Credits>Template by Jawon Koo</Credits>
         <HiddenAttribution data-jwk-id={watermarkId}>

@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
 import { readGuest } from '../../lib/guest';
 import { heroData } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill, fillNodes } from '../../lib/text';
 
 /*
  * 7안 첫 화면 — 배송 조회
@@ -15,7 +17,7 @@ import { heroData } from './shared';
 
 const DAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 const pad = (value: number) => String(value).padStart(2, '0');
-const STEPS = ['첫 만남', '연애', '프러포즈', '결혼식'];
+const STEPS = TEXT.delivery.steps;
 
 const HeroDelivery = () => {
   const hero = heroData();
@@ -31,29 +33,25 @@ const HeroDelivery = () => {
   const when = (at: { year: number; month: number }) => `${at.year}. ${pad(at.month)}`;
 
   const history = [
-    { title: '청첩장이 도착했습니다', note: '결혼식장으로 배송 출발', when: '지금' },
-    { title: '프러포즈 완료', note: '“네”라는 답을 받았습니다', when: when(story.proposal) },
-    { title: '연애 시작', note: '두 사람이 한 팀이 되었습니다', when: when(story.dating) },
-    { title: '첫 만남', note: '접수 완료', when: when(story.firstMet) },
+    { title: TEXT.delivery.arrivedTitle, note: TEXT.delivery.arrivedNote, when: TEXT.delivery.arrivedWhen },
+    { title: TEXT.delivery.proposalTitle, note: TEXT.delivery.proposalNote, when: when(story.proposal) },
+    { title: TEXT.delivery.datingTitle, note: TEXT.delivery.datingNote, when: when(story.dating) },
+    { title: TEXT.delivery.firstMetTitle, note: TEXT.delivery.firstMetNote, when: when(story.firstMet) },
   ];
 
   return (
     <Shell>
-      <Nav>배송 조회</Nav>
+      <Nav>{TEXT.delivery.nav}</Nav>
 
       <Head>
         <small>
-          운송장 {year}-{pad(month)}
+          {TEXT.delivery.tracking} {year}-{pad(month)}
           {pad(day)}-{pad(hour)}
           {pad(minute)}
         </small>
-        <h1>
-          두 사람의 결혼식이
-          <br />
-          <em>배송 중</em>입니다
-        </h1>
+        <h1>{fillNodes(TEXT.delivery.headline, { 강조: <em>{TEXT.delivery.headlineEm}</em> })}</h1>
         <p>
-          {month}월 {day}일 {weekday} {hour}:{pad(minute)} 도착 예정
+          {fill(TEXT.delivery.arrival, { 월: month, 일: day, 요일: weekday, 시각: `${hour}:${pad(minute)}` })}
         </p>
       </Head>
 
@@ -87,15 +85,15 @@ const HeroDelivery = () => {
             <b>
               {hero.groom} ♥ {hero.bride}
             </b>
-            <span>받는 분 · {guest ?? '소중한 분'} 님</span>
-            <span>도착지 · {venue.name}</span>
+            <span>{fill(TEXT.delivery.to, { 이름: guest ?? TEXT.common.dear })}</span>
+            <span>{fill(TEXT.delivery.destination, { 장소: venue.name })}</span>
             <span>{address}</span>
           </div>
         </Item>
       </Card>
 
       <Card>
-        <CardTitle>배송 현황</CardTitle>
+        <CardTitle>{TEXT.delivery.historyTitle}</CardTitle>
         <History>
           {history.map((row, index) => (
             <li key={row.title} data-now={index === 0}>

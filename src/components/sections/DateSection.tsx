@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill, fillNodes } from '../../lib/text';
 import { HeartIcon, Reveal, Section, SectionHeading, SectionTone } from '../ui';
 
 interface DateSectionProps {
@@ -63,15 +65,15 @@ const DateSection = ({ bgColor = 'white' }: DateSectionProps) => {
   }, [year, month, day, hour, minute]);
 
   const countdownItems = [
-    { label: 'Days', value: timeLeft ? String(timeLeft.days) : '–' },
-    { label: 'Hours', value: timeLeft ? pad(timeLeft.hours) : '–' },
-    { label: 'Min', value: timeLeft ? pad(timeLeft.minutes) : '–' },
-    { label: 'Sec', value: timeLeft ? pad(timeLeft.seconds) : '–' },
+    { label: TEXT.date.days, value: timeLeft ? String(timeLeft.days) : '–' },
+    { label: TEXT.date.hours, value: timeLeft ? pad(timeLeft.hours) : '–' },
+    { label: TEXT.date.minutes, value: timeLeft ? pad(timeLeft.minutes) : '–' },
+    { label: TEXT.date.seconds, value: timeLeft ? pad(timeLeft.seconds) : '–' },
   ];
 
   return (
     <Section $bgColor={bgColor}>
-      <SectionHeading eyebrow="Calendar" title="예식 일시" />
+      <SectionHeading eyebrow="Calendar" />
 
       <Reveal>
         <BigDate>
@@ -123,12 +125,16 @@ const DateSection = ({ bgColor = 'white' }: DateSectionProps) => {
           </Countdown>
 
           <CountdownMessage>
-            {weddingConfig.invitation.groom.name}
-            <Heart>
-              <HeartIcon size={11} />
-            </Heart>
-            {weddingConfig.invitation.bride.name}의 결혼식이{' '}
-            <strong>{timeLeft ? timeLeft.days : '–'}일</strong> 남았습니다
+            {fillNodes(TEXT.date.countdown, {
+              신랑: weddingConfig.invitation.groom.name,
+              신부: weddingConfig.invitation.bride.name,
+              하트: (
+                <Heart>
+                  <HeartIcon size={11} />
+                </Heart>
+              ),
+              남은날: <strong>{fill(TEXT.date.countdownDays, { 일수: timeLeft ? timeLeft.days : '–' })}</strong>,
+            })}
           </CountdownMessage>
         </Reveal>
       )}

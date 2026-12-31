@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useDesign } from './design';
 import { DoodleIcon, DoodleIconName, Squiggle } from './doodle/art';
 import { AppIcon, AppIconName } from './lock/art';
+import { weddingText as TEXT } from '../config/wedding-text';
 
 /* ------------------------------------------------------------------ */
 /* 섹션 레이아웃                                                        */
@@ -154,15 +155,26 @@ const DOODLE_ICONS: Record<string, DoodleIconName> = {
   Guestbook: 'note',
 };
 
-/* 3안의 구역 머리말: 알림처럼 [앱 아이콘 | 앱 이름 / 제목] */
-const LOCK_APPS: Record<string, { name: string; icon: AppIconName }> = {
-  Invitation: { name: '메시지', icon: 'message' },
-  Calendar: { name: '캘린더', icon: 'calendar' },
-  Location: { name: '지도', icon: 'map' },
-  Gallery: { name: '사진', icon: 'photos' },
-  'R.S.V.P.': { name: '미리 알림', icon: 'check' },
-  'With Heart': { name: '지갑', icon: 'wallet' },
-  Guestbook: { name: '메모', icon: 'heart' },
+/* 구역을 가리키는 영문 이름 → 문구 설정(wedding-text.ts)의 칸 */
+const SECTION_TEXT: Record<string, keyof typeof TEXT.sections> = {
+  Invitation: 'invitation',
+  Calendar: 'date',
+  Location: 'venue',
+  Gallery: 'gallery',
+  'R.S.V.P.': 'rsvp',
+  'With Heart': 'account',
+  Guestbook: 'guestbook',
+};
+
+/* 3안의 구역 머리말: 알림처럼 [앱 아이콘 | 앱 이름 / 제목]. 앱 이름은 문구 설정의 lockApp */
+const LOCK_APPS: Record<string, AppIconName> = {
+  Invitation: 'message',
+  Calendar: 'calendar',
+  Location: 'map',
+  Gallery: 'photos',
+  'R.S.V.P.': 'check',
+  'With Heart': 'wallet',
+  Guestbook: 'heart',
 };
 
 const AppHead = styled.header`
@@ -189,17 +201,6 @@ const AppHead = styled.header`
   }
 `;
 
-/* 7안의 구역 이름: 택배 조회 화면의 말로 바꿔 부른다 */
-const DELIVERY_LABELS: Record<string, string> = {
-  Invitation: '보내는 분의 말',
-  Calendar: '도착 예정일',
-  Location: '배송지',
-  Gallery: '상품 사진',
-  'R.S.V.P.': '수령 확인',
-  'With Heart': '마음 전하실 곳',
-  Guestbook: '받으신 분들의 한마디',
-};
-
 /* 4~8안의 구역 머리말: 작은 이름표 + 제목. 모양은 안마다 다르다 */
 const ConceptHead = styled.header`
   margin-bottom: 1.5rem;
@@ -225,7 +226,7 @@ const ConceptHead = styled.header`
 
   /* 4안: "TRACK 02" (번호는 구역 순서대로 자동으로 붙는다) */
   [data-design='player'] & small::before {
-    content: 'TRACK ' counter(scene, decimal-leading-zero);
+    content: ${JSON.stringify(`${TEXT.player.track} `)} counter(scene, decimal-leading-zero);
   }
 
   /* 5안: 알약 모양 이름표와 큰 제목 */
@@ -264,7 +265,7 @@ const ConceptHead = styled.header`
   }
 
   [data-design='series'] & small::before {
-    content: counter(scene) '화';
+    content: counter(scene) ${JSON.stringify(TEXT.series.episodeUnit)};
   }
 
   [data-design='series'] & h2 {
@@ -326,43 +327,48 @@ const TitleRule = styled.span`
 `;
 
 interface SectionHeadingProps {
+  /** 구역을 가리키는 영문 이름 (Invitation, Calendar, Location, Gallery, R.S.V.P., With Heart, Guestbook) */
   eyebrow: string;
-  title: string;
+  /** 적지 않으면 문구 설정(wedding-text.ts)의 제목을 쓴다 */
+  title?: string;
 }
 
-/** 섹션 머리말: 영문 라벨 + 한글 제목 (2안은 작은 그림과 물결 밑줄이 붙는다) */
-export const SectionHeading = ({ eyebrow, title }: SectionHeadingProps) => {
+/** 섹션 머리말: 영문 라벨 + 한글 제목 (2안은 작은 그림과 물결 밑줄이 붙는다). 글자는 문구 설정에서 가져온다 */
+export const SectionHeading = ({ eyebrow, title: givenTitle }: SectionHeadingProps) => {
   const design = useDesign();
   const doodle = design === 'doodle';
   const icon = DOODLE_ICONS[eyebrow];
-  const app = LOCK_APPS[eyebrow];
+  const appIcon = LOCK_APPS[eyebrow];
+  const copy = TEXT.sections[SECTION_TEXT[eyebrow]] as (typeof TEXT.sections)['invitation'] | undefined;
+  const label = copy?.label ?? eyebrow;
+  const title = givenTitle ?? copy?.title ?? '';
 
   if (CONCEPT_DESIGNS.includes(design)) {
     // 4안·6안은 이름표 자리에 번호가 저절로 붙는다 (위의 small::before)
-    const label =
+    const tag =
       design === 'delivery'
-        ? DELIVERY_LABELS[eyebrow]
+        ? copy?.delivery
         : design === 'player' || design === 'series'
           ? null
-          : eyebrow.toUpperCase();
+          : label.toUpperCase();
 
     return (
       <Reveal>
         <ConceptHead data-section={eyebrow}>
-          <small>{label}</small>
+          <small>{tag}</small>
           <h2>{title}</h2>
         </ConceptHead>
       </Reveal>
     );
   }
 
-  if (design === 'lock' && app) {
+  if (design === 'lock' && appIcon) {
     return (
       <Reveal>
         <AppHead>
-          <AppIcon name={app.icon} />
+          <AppIcon name={appIcon} />
           <div>
-            <small>{app.name}</small>
+            <small>{copy?.lockApp}</small>
             <h2>{title}</h2>
           </div>
         </AppHead>
@@ -374,7 +380,7 @@ export const SectionHeading = ({ eyebrow, title }: SectionHeadingProps) => {
     <Reveal>
       <HeadingWrap>
         {doodle && icon && <DoodleIcon name={icon} />}
-        <Eyebrow aria-hidden="true">{eyebrow}</Eyebrow>
+        <Eyebrow aria-hidden="true">{label}</Eyebrow>
         <Title>{title}</Title>
         {doodle ? <HeadingSquiggle delay={0.3} /> : <TitleRule aria-hidden="true" />}
       </HeadingWrap>

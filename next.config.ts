@@ -1,3 +1,26 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/*
+ * 저장소에 올리지 않는 정보 (실명·전화·계좌 등).
+ * Netlify 에서는 환경 변수 NEXT_PUBLIC_WEDDING_PRIVATE 로 넣고,
+ * 내 컴퓨터에서는 맨 위 폴더의 wedding-private.json 파일로 넣는다. (환경 변수가 있으면 그쪽이 먼저다)
+ */
+const privateInfo = (() => {
+  if (process.env.NEXT_PUBLIC_WEDDING_PRIVATE) return process.env.NEXT_PUBLIC_WEDDING_PRIVATE;
+
+  const file = path.join(process.cwd(), 'wedding-private.json');
+  if (!fs.existsSync(file)) return undefined;
+
+  try {
+    // 줄바꿈과 들여쓰기를 뺀 한 줄로 바꾼다
+    return JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch {
+    console.error('wedding-private.json 을 읽지 못했습니다. JSON 모양이 맞는지 확인해 주세요.');
+    return undefined;
+  }
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   compiler: {
@@ -25,6 +48,7 @@ const nextConfig = {
   // 환경 변수 설정
   env: {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    ...(privateInfo ? { NEXT_PUBLIC_WEDDING_PRIVATE: privateInfo } : {}),
   },
   
   // 캐시 정책을 더 스마트하게 설정

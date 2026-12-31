@@ -8,6 +8,7 @@ import { weddingConfig } from '../../config/wedding-config';
 import { useBgm } from '../../lib/bgm';
 import { scrollToSection } from '../design';
 import { heroData } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
 
 /*
  * 4안 첫 화면 — 음악 플레이어
@@ -53,7 +54,7 @@ const HeroPlayer = () => {
           <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <BarTitle>
-          <small>재생 중인 앨범</small>
+          <small>{TEXT.player.barLabel}</small>
           <b>
             {hero.groom} ♥ {hero.bride}
           </b>
@@ -75,7 +76,7 @@ const HeroPlayer = () => {
 
       <Meta>
         <div>
-          <Title>우리 결혼합니다</Title>
+          <Title>{TEXT.player.title}</Title>
           <Artist>
             {hero.groom} · {hero.bride}
           </Artist>

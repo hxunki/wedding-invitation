@@ -3,6 +3,7 @@
 import React, { useEffect, ReactNode } from "react";
 import styled from "styled-components";
 import { weddingConfig } from "../../config/wedding-config";
+import { weddingText as TEXT } from "../../config/wedding-text";
 import { cleanSiteUrl, kakaoShareUrl } from "../../lib/guest";
 import { KakaoIcon } from "../ui";
 
@@ -30,7 +31,7 @@ const KakaoShareButton = ({ children }: Props) => {
 
   const shareKakao = () => {
     if (!window.Kakao || !window.Kakao.Link) {
-      alert("Kakao SDK가 아직 준비되지 않았습니다.");
+      alert(TEXT.share.kakaoNotReady);
       return;
     }
 
@@ -42,7 +43,7 @@ const KakaoShareButton = ({ children }: Props) => {
       objectType: "feed",
       content: {
         title: weddingConfig.meta.title,
-        description: "모바일 청첩장에서 확인하세요!",
+        description: TEXT.share.kakaoDescription,
         imageUrl: `${cleanSiteUrl(siteUrl) || window.location.origin}${weddingConfig.meta.ogImage}`,
         imageWidth: 1200,
         imageHeight: 630,
@@ -53,7 +54,7 @@ const KakaoShareButton = ({ children }: Props) => {
       },
       buttons: [
         {
-          title: "모바일 청첩장 보기",
+          title: TEXT.share.kakaoButton,
           link: {
             mobileWebUrl: pageUrl,
             webUrl: pageUrl,

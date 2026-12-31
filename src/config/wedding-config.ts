@@ -1,3 +1,6 @@
+// 이 파일에는 두 사람의 정보(이름, 날짜, 장소, 계좌 등)를 적습니다.
+// 제목·안내 글·단추 글자 같은 문구는 같은 폴더의 wedding-text.ts 에서 바꿉니다.
+
 const uniqueIdentifier = "JWK-WEDDING-TEMPLATE-V1";
 
 // 갤러리 레이아웃 타입 정의
@@ -68,7 +71,7 @@ const weddingDisplayDate =
   `${["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][weekdayIndex]} ` +
   `${WEDDING_DATE.hour < 12 ? "AM" : "PM"} ${pad2(WEDDING_DATE.hour % 12 || 12)}:${pad2(WEDDING_DATE.minute)}`;
 
-export const weddingConfig = {
+const baseConfig = {
   // 메타 정보
   meta: {
     title: "hxunki의 결혼식에 초대합니다",
@@ -85,7 +88,9 @@ export const weddingConfig = {
     title: "Love Wedding",
     image: "/images/main.jpeg",
     date: weddingDateText, // 위의 WEDDING_DATE 에서 자동으로 만들어진다
-    venue: "HM Wedding"
+    // 첫 화면(1·2·3안)에 적는 장소 이름. 비워 두면 아래 venue.name 을 그대로 쓴다.
+    // 첫 화면에만 짧은 이름을 쓰고 싶을 때 적는다 (예: "HM Wedding")
+    venue: "",
   },
 
   // 소개글
@@ -181,6 +186,8 @@ export const weddingConfig = {
   },
 
   // 계좌번호
+  // 올리고 싶지 않은 분은 number 를 "" 로 비워 두면 그 줄이 나오지 않는다.
+  // (초대 글에 성함은 그대로 나온다. 한쪽이 모두 비면 그쪽 칸 전체가 사라진다)
   account: {
     groom: {
       bank: "은행명",
@@ -240,4 +247,45 @@ export const weddingConfig = {
     channel: "#wedding-response",
     compactMessage: true, // 슬랙 메시지를 간결하게 표시
   },
-}; 
+};
+
+// ─────────────────────────────────────────────────────────────
+// 저장소(GitHub)에 올리고 싶지 않은 정보 — 실명, 전화번호, 계좌번호 등
+//
+// 이 파일은 저장소에 그대로 올라간다. 올리고 싶지 않은 값은 여기에 적지 말고
+//   · 내 컴퓨터:  프로젝트 맨 위 폴더의 wedding-private.json (저장소에 올라가지 않는 파일)
+//   · 실제 주소:  Netlify 환경 변수 NEXT_PUBLIC_WEDDING_PRIVATE
+// 에 적는다. 거기 적은 값이 위의 값을 덮어쓴다. (모양은 wedding-private.sample.json 참고)
+//
+// 덮어쓴 값도 청첩장 화면에는 그대로 보인다. 감춰지는 곳은 저장소뿐이다.
+// 날짜(WEDDING_DATE)는 이 파일 위쪽에서만 바꾼다.
+// ─────────────────────────────────────────────────────────────
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const overlay = <T,>(base: T, extra: unknown): T => {
+  if (!isRecord(base) || !isRecord(extra)) return base;
+
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(extra)) {
+    const current = merged[key];
+    if (current === undefined) merged[key] = value; // 위에 없는 칸 (예: 배차 안내)
+    else if (isRecord(current)) merged[key] = overlay(current, value);
+    else if (typeof current === typeof value && Array.isArray(current) === Array.isArray(value)) merged[key] = value;
+    // 글자 자리에 숫자를 넣는 식으로 종류가 다르면 무시하고 위의 값을 쓴다
+  }
+  return merged as T;
+};
+
+const readPrivate = (): unknown => {
+  const raw = process.env.NEXT_PUBLIC_WEDDING_PRIVATE;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.error("NEXT_PUBLIC_WEDDING_PRIVATE 를 읽지 못했습니다. JSON 모양이 맞는지 확인해 주세요.");
+    return null;
+  }
+};
+
+export const weddingConfig = overlay(baseConfig, readPrivate());

@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import { onRsvpOpen } from '../../lib/rsvp';
+import { fill } from '../../lib/text';
 import { CheckIcon } from '../ui';
 import { BottomSheet, Choice, Done, ErrorText, Field, Form, Input, Label, Note, Pair, Seal, Stepper, Submit } from '../sheet';
 
@@ -52,10 +54,10 @@ export default function RsvpSheet() {
     event.preventDefault();
 
     const trimmed = name.trim();
-    if (attending === null) return setError('참석 여부를 골라 주세요.');
-    if (!side) return setError('어느 쪽 손님이신지 골라 주세요.');
-    if (!trimmed) return setError('성함을 적어 주세요.');
-    if (attending && showMeal && meal === null) return setError('식사 여부를 골라 주세요.');
+    if (attending === null) return setError(TEXT.rsvp.needAttend);
+    if (!side) return setError(TEXT.rsvp.needSide);
+    if (!trimmed) return setError(TEXT.rsvp.needName);
+    if (attending && showMeal && meal === null) return setError(TEXT.rsvp.needMeal);
 
     setError(null);
     setSending(true);
@@ -83,7 +85,7 @@ export default function RsvpSheet() {
       console.error('참석 여부 전송 오류:', reason);
       // 서버가 이유를 알려 줬으면(예: 짧은 시간에 여러 번 보냄) 그 말을 보여 준다
       const told = reason instanceof Error ? reason.message : '';
-      setError(told || '전송하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');
+      setError(told || TEXT.rsvp.failed);
     } finally {
       setSending(false);
     }
@@ -94,8 +96,8 @@ export default function RsvpSheet() {
       open={open}
       onClose={close}
       id="rsvp-title"
-      eyebrow="R.S.V.P."
-      title={done ? '잘 전해졌습니다' : '참석 여부 알려 주기'}
+      eyebrow={TEXT.sections.rsvp.label}
+      title={done ? TEXT.rsvp.doneTitle : TEXT.rsvp.sheetTitle}
       sub={
         <>
           {weddingConfig.main.date}
@@ -109,52 +111,52 @@ export default function RsvpSheet() {
           <Seal aria-hidden="true">
             <CheckIcon size={30} />
           </Seal>
-          <h3>{name.trim()} 님, 고맙습니다</h3>
+          <h3>{fill(TEXT.rsvp.doneThanks, { 이름: name.trim() })}</h3>
           <p>
             {attending
-              ? `${count}명 참석으로 전해 드렸습니다. 예식장에서 반갑게 뵙겠습니다.`
-              : '마음 전해 주셔서 감사합니다. 불참으로 전해 드렸습니다.'}
+              ? fill(TEXT.rsvp.doneYes, { 인원: count })
+              : TEXT.rsvp.doneNo}
           </p>
           <Submit type="button" onClick={close}>
-            닫기
+            {TEXT.rsvp.close}
           </Submit>
         </Done>
       ) : (
         <Form onSubmit={submit} noValidate>
           <Field>
-            <Label as="p">참석 여부</Label>
+            <Label as="p">{TEXT.rsvp.attendLabel}</Label>
             <Pair>
               <Choice type="button" aria-pressed={attending === true} onClick={() => setAttending(true)}>
-                <b>참석할게요</b>
+                <b>{TEXT.rsvp.yes}</b>
               </Choice>
               <Choice type="button" aria-pressed={attending === false} onClick={() => setAttending(false)}>
-                <b>마음만 전할게요</b>
+                <b>{TEXT.rsvp.no}</b>
               </Choice>
             </Pair>
           </Field>
 
           <Field>
-            <Label as="p">어느 쪽 손님이신가요</Label>
+            <Label as="p">{TEXT.rsvp.sideLabel}</Label>
             <Pair>
               <Choice type="button" aria-pressed={side === 'GROOM'} onClick={() => setSide('GROOM')}>
-                <b>신랑 측</b>
+                <b>{TEXT.rsvp.groomSide}</b>
                 <span>{groom.name}</span>
               </Choice>
               <Choice type="button" aria-pressed={side === 'BRIDE'} onClick={() => setSide('BRIDE')}>
-                <b>신부 측</b>
+                <b>{TEXT.rsvp.brideSide}</b>
                 <span>{bride.name}</span>
               </Choice>
             </Pair>
           </Field>
 
           <Field>
-            <Label htmlFor="rsvp-name">성함</Label>
+            <Label htmlFor="rsvp-name">{TEXT.rsvp.nameLabel}</Label>
             <Input
               id="rsvp-name"
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="성함을 적어 주세요"
+              placeholder={TEXT.rsvp.namePlaceholder}
               autoComplete="name"
               maxLength={20}
             />
@@ -162,9 +164,9 @@ export default function RsvpSheet() {
 
           {attending && (
             <Field>
-              <Label as="p">참석 인원</Label>
+              <Label as="p">{TEXT.rsvp.countLabel}</Label>
               <Stepper>
-                <span>본인 포함</span>
+                <span>{TEXT.rsvp.countNote}</span>
                 <div>
                   <button
                     type="button"
@@ -176,7 +178,7 @@ export default function RsvpSheet() {
                       <path d="M6 12h12" />
                     </svg>
                   </button>
-                  <output aria-live="polite">{count}명</output>
+                  <output aria-live="polite">{fill(TEXT.rsvp.countValue, { 인원: count })}</output>
                   <button
                     type="button"
                     onClick={() => setCount((value) => Math.min(MAX_GUESTS, value + 1))}
@@ -194,13 +196,13 @@ export default function RsvpSheet() {
 
           {attending && showMeal && (
             <Field>
-              <Label as="p">식사</Label>
+              <Label as="p">{TEXT.rsvp.mealLabel}</Label>
               <Pair>
                 <Choice type="button" aria-pressed={meal === true} onClick={() => setMeal(true)}>
-                  <b>식사할게요</b>
+                  <b>{TEXT.rsvp.mealYes}</b>
                 </Choice>
                 <Choice type="button" aria-pressed={meal === false} onClick={() => setMeal(false)}>
-                  <b>식사는 안 해요</b>
+                  <b>{TEXT.rsvp.mealNo}</b>
                 </Choice>
               </Pair>
             </Field>
@@ -209,9 +211,9 @@ export default function RsvpSheet() {
           {error && <ErrorText role="alert">{error}</ErrorText>}
 
           <Submit type="submit" disabled={sending}>
-            {sending ? '전하는 중…' : '전하기'}
+            {sending ? TEXT.rsvp.sending : TEXT.rsvp.send}
           </Submit>
-          <Note>적어 주신 내용은 예식 준비에만 씁니다.</Note>
+          <Note>{TEXT.rsvp.note}</Note>
         </Form>
       )}
     </BottomSheet>

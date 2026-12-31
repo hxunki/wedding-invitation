@@ -6,6 +6,8 @@ import { weddingConfig } from '../../config/wedding-config';
 import { readGuest } from '../../lib/guest';
 import { AppIcon } from '../lock/art';
 import { heroData, rise } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill, lines } from '../../lib/text';
 
 /*
  * 잠금화면 (3안)
@@ -32,7 +34,7 @@ const HeroLock = () => {
   const hero = heroData();
   const { year, month, day, hour, minute } = weddingConfig.date;
   const weekday = KOREAN_DAYS[new Date(year, month - 1, day).getDay()];
-  const half = hour < 12 ? '오전' : '오후';
+  const half = hour < 12 ? TEXT.common.am : TEXT.common.pm;
   const clock = `${hour % 12 || 12}:${pad(minute)}`;
 
   // 받는 분 이름과 남은 날 수는 브라우저에서만 알 수 있어 화면이 뜬 뒤에 채운다
@@ -46,7 +48,7 @@ const HeroLock = () => {
     setDaysLeft(Math.floor(left / 86400000));
   }, [year, month, day, hour, minute]);
 
-  const dday = daysLeft === null || daysLeft < 0 ? '' : daysLeft === 0 ? '오늘' : `D-${daysLeft}`;
+  const dday = daysLeft === null || daysLeft < 0 ? '' : daysLeft === 0 ? TEXT.lock.today : fill(TEXT.lock.dday, { 남은날: daysLeft });
 
   // "위로 밀어" 글자를 눌러도 다음 구역으로 내려간다
   const openInvitation = () => window.scrollTo({ top: window.innerHeight * 0.92, behavior: 'smooth' });
@@ -75,12 +77,10 @@ const HeroLock = () => {
               <b>
                 {hero.groom} ♥ {hero.bride}
               </b>
-              <span>지금</span>
+              <span>{TEXT.lock.now}</span>
             </NoteHead>
             <NoteBody>
-              {guest ? `${guest} 님, ` : ''}저희 결혼합니다.
-              <br />
-              소중한 걸음으로 함께해 주세요.
+              {lines(guest ? fill(TEXT.lock.messageTo, { 이름: guest }) : TEXT.lock.messageDefault)}
             </NoteBody>
           </div>
         </Note>
@@ -89,7 +89,7 @@ const HeroLock = () => {
           <AppIcon name="calendar" />
           <div>
             <NoteHead>
-              <b>결혼식 · {hero.venue}</b>
+              <b>{fill(TEXT.lock.event, { 장소: hero.venue })}</b>
               <span>{dday}</span>
             </NoteHead>
             <NoteBody>
@@ -103,7 +103,7 @@ const HeroLock = () => {
         <Chevron viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 15l7-7 7 7" />
         </Chevron>
-        위로 밀어 초대장 열기
+        {TEXT.lock.open}
         <i aria-hidden="true" />
       </Open>
     </Shell>

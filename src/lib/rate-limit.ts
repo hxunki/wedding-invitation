@@ -1,3 +1,5 @@
+import { weddingText as TEXT } from '../config/wedding-text';
+
 /*
  * 도배 막기 (서버에서만 쓴다).
  * 같은 곳에서 짧은 시간에 너무 여러 번 보내면 잠시 받지 않는다.
@@ -122,7 +124,7 @@ export const readSmallJson = async (request: Request, maxChars = 4096): Promise<
 
 /** 막았을 때 손님 화면에 보여 줄 말과 응답 번호 */
 export const GUARD_REPLY: Record<Exclude<GuardResult, 'ok'>, { message: string; status: number }> = {
-  forbidden: { message: '청첩장 화면에서 다시 시도해 주세요.', status: 403 },
-  'too-large': { message: '보내 주신 내용이 너무 깁니다.', status: 413 },
-  'too-many': { message: '잠시 뒤에 다시 시도해 주세요. (짧은 시간에 여러 번 보내셨습니다)', status: 429 },
+  forbidden: { message: TEXT.server.forbidden, status: 403 },
+  'too-large': { message: TEXT.server.tooLarge, status: 413 },
+  'too-many': { message: TEXT.server.tooMany, status: 429 },
 };

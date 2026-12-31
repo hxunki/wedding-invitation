@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import {
   PrimaryButton,
   Reveal,
@@ -135,8 +136,8 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
     event.preventDefault();
 
     const entry = { name: name.trim(), message: message.trim() };
-    if (!entry.name) return setError('이름을 적어 주세요.');
-    if (!entry.message) return setError('축하 글을 적어 주세요.');
+    if (!entry.name) return setError(TEXT.guestbook.needName);
+    if (!entry.message) return setError(TEXT.guestbook.needMessage);
 
     setError(null);
     setSending(true);
@@ -150,17 +151,17 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(data?.message || '글을 남기지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');
+        throw new Error(data?.message || TEXT.guestbook.failed);
       }
 
       // 방금 남긴 글을 맨 앞에 바로 보여 준다
       setItems((before) => [{ ...entry, at: today() }, ...(before ?? [])]);
       setMessage('');
       setOpen(false);
-      showToast('축하 글이 남겨졌습니다');
+      showToast(TEXT.guestbook.saved);
       railRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '글을 남기지 못했습니다.');
+      setError(reason instanceof Error ? reason.message : TEXT.guestbook.failed);
     } finally {
       setSending(false);
     }
@@ -168,10 +169,10 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
 
   return (
     <Section $bgColor={bgColor}>
-      <SectionHeading eyebrow="Guestbook" title="방명록" />
+      <SectionHeading eyebrow="Guestbook" />
 
       <Reveal>
-        <Lead>두 사람에게 축하의 한마디를 남겨 주세요.</Lead>
+        <Lead>{TEXT.guestbook.lead}</Lead>
       </Reveal>
 
       <Reveal>
@@ -197,16 +198,16 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
                 </Card>
               ))}
             </Rail>
-            {items.length > 1 && <Hint>옆으로 넘기면 다른 글도 볼 수 있어요</Hint>}
+            {items.length > 1 && <Hint>{TEXT.guestbook.hint}</Hint>}
           </>
         ) : (
-          <Empty>{items ? '첫 번째 축하 글의 주인공이 되어 주세요.' : '글을 불러오는 중입니다…'}</Empty>
+          <Empty>{items ? TEXT.guestbook.empty : TEXT.guestbook.loading}</Empty>
         )}
       </Reveal>
 
       <Reveal>
         <WriteButton type="button" onClick={() => setOpen(true)}>
-          축하 글 남기기
+          {TEXT.guestbook.write}
         </WriteButton>
       </Reveal>
 
@@ -214,31 +215,31 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
         open={open}
         onClose={close}
         id="guestbook-title"
-        eyebrow="GUESTBOOK"
-        title="축하 글 남기기"
-        sub="남긴 글은 청첩장을 보는 모든 분께 보입니다."
+        eyebrow={TEXT.sections.guestbook.label.toUpperCase()}
+        title={TEXT.guestbook.sheetTitle}
+        sub={TEXT.guestbook.sheetSub}
       >
         <Form onSubmit={submit} noValidate>
           <Field>
-            <Label htmlFor="guestbook-name">이름</Label>
+            <Label htmlFor="guestbook-name">{TEXT.guestbook.nameLabel}</Label>
             <Input
               id="guestbook-name"
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="이름을 적어 주세요"
+              placeholder={TEXT.guestbook.namePlaceholder}
               autoComplete="name"
               maxLength={MAX_NAME}
             />
           </Field>
 
           <Field>
-            <Label htmlFor="guestbook-message">축하 글</Label>
+            <Label htmlFor="guestbook-message">{TEXT.guestbook.messageLabel}</Label>
             <TextArea
               id="guestbook-message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="축하의 한마디를 적어 주세요"
+              placeholder={TEXT.guestbook.messagePlaceholder}
               maxLength={MAX_MESSAGE}
             />
             <Counter>
@@ -260,9 +261,9 @@ const GuestbookSection = ({ bgColor = 'white' }: GuestbookSectionProps) => {
           {error && <ErrorText role="alert">{error}</ErrorText>}
 
           <Submit type="submit" disabled={sending}>
-            {sending ? '남기는 중…' : '남기기'}
+            {sending ? TEXT.guestbook.sending : TEXT.guestbook.send}
           </Submit>
-          <Note>지우고 싶은 글은 신랑·신부에게 알려 주세요.</Note>
+          <Note>{TEXT.guestbook.note}</Note>
         </Form>
       </BottomSheet>
 

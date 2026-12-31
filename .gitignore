@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# 저장소에 올리지 않는 정보 (실명·전화·계좌 등). 모양은 wedding-private.sample.json 참고
+/wedding-private.json
+
 # vercel
 .vercel
 

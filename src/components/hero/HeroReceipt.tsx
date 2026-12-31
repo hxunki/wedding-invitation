@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
 import { readGuest } from '../../lib/guest';
 import { heroData } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill } from '../../lib/text';
 
 /*
  * 8안 첫 화면 — 영수증
@@ -29,10 +31,10 @@ const HeroReceipt = () => {
   );
 
   const items = [
-    { name: '첫 만남', count: '1', price: '설렘' },
-    { name: '연애', count: `${datingDays.toLocaleString('ko-KR')}일`, price: '행복' },
-    { name: '프러포즈', count: '1', price: '감동' },
-    { name: '결혼', count: '1', price: '평생' },
+    TEXT.receipt.firstMet,
+    { ...TEXT.receipt.dating, count: fill(TEXT.receipt.dating.count, { 일수: datingDays.toLocaleString('ko-KR') }) },
+    TEXT.receipt.proposal,
+    TEXT.receipt.wedding,
   ];
 
   // 받는 분 이름은 브라우저에서만 알 수 있어 화면이 뜬 뒤에 채운다
@@ -43,12 +45,12 @@ const HeroReceipt = () => {
     <Shell>
       <Slot aria-hidden="true" />
       <Paper>
-        <Brand>WEDDING RECEIPT</Brand>
+        <Brand>{TEXT.receipt.brand}</Brand>
         <Names>
           {hero.groom} ♥ {hero.bride}
         </Names>
         <Serial>
-          No. {year}
+          {TEXT.receipt.serial} {year}
           {pad(month)}
           {pad(day)}-{pad(hour)}
           {pad(minute)}
@@ -67,14 +69,14 @@ const HeroReceipt = () => {
         </Photo>
 
         <Info>
-          <dt>일시</dt>
+          <dt>{TEXT.receipt.when}</dt>
           <dd>
             {year}. {pad(month)}. {pad(day)} ({weekday}) {hour}:{pad(minute)}
           </dd>
-          <dt>장소</dt>
+          <dt>{TEXT.receipt.where}</dt>
           <dd>{weddingConfig.venue.name}</dd>
-          <dt>받는 분</dt>
-          <dd>{guest ?? '소중한 분'} 님</dd>
+          <dt>{TEXT.receipt.to}</dt>
+          <dd>{fill(TEXT.receipt.toName, { 이름: guest ?? TEXT.common.dear })}</dd>
         </Info>
 
         <Rule />
@@ -82,9 +84,9 @@ const HeroReceipt = () => {
         <Table>
           <thead>
             <tr>
-              <th>품목</th>
-              <th>수량</th>
-              <th>금액</th>
+              <th>{TEXT.receipt.columnItem}</th>
+              <th>{TEXT.receipt.columnCount}</th>
+              <th>{TEXT.receipt.columnPrice}</th>
             </tr>
           </thead>
           <tbody>
@@ -101,12 +103,12 @@ const HeroReceipt = () => {
         <Rule />
 
         <Total>
-          <span>합계</span>
-          <b>평생</b>
+          <span>{TEXT.receipt.total}</span>
+          <b>{TEXT.receipt.totalValue}</b>
         </Total>
         <Pay>
-          <span>결제 수단</span>
-          <span>사랑 · 일시불</span>
+          <span>{TEXT.receipt.payLabel}</span>
+          <span>{TEXT.receipt.payValue}</span>
         </Pay>
       </Paper>
     </Shell>

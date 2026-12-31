@@ -16,7 +16,8 @@ export const heroData = () => {
     titleTail: words[words.length - 1] ?? '',
     image: main.image,
     dateText: main.date,
-    venue: main.venue,
+    // 첫 화면용 이름을 따로 적지 않았으면 예식장 이름을 쓴다
+    venue: main.venue.trim() || weddingConfig.venue.name,
     groom: invitation.groom.name,
     bride: invitation.bride.name,
     digits: `${date.year}. ${pad(date.month)}. ${pad(date.day)}`,

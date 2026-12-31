@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { weddingText as TEXT } from '../../../src/config/wedding-text';
 import { weddingConfig } from '../../../src/config/wedding-config';
 import { guard, GUARD_REPLY, readSmallJson } from '../../../src/lib/rate-limit';
 import { parseRsvp, saveToSheet, type RsvpAnswer } from '../../../src/lib/rsvp-store';
@@ -71,14 +72,14 @@ export async function POST(request: Request) {
   if (checked !== 'ok') return failure(GUARD_REPLY[checked].message, GUARD_REPLY[checked].status);
 
   const answer = parseRsvp(await readSmallJson(request));
-  if (!answer) return failure('보내 주신 내용을 다시 확인해 주세요.', 400);
+  if (!answer) return failure(TEXT.server.rsvpInvalid, 400);
 
   const sheetUrl = process.env.RSVP_SHEET_URL;
   const slackUrl = slackWebhookUrl();
 
   if (!sheetUrl && !slackUrl) {
     console.error('참석 답을 남길 곳이 없습니다. 환경 변수 RSVP_SHEET_URL 을 넣어 주세요.');
-    return failure('아직 참석 답을 받을 준비가 되지 않았습니다.', 503);
+    return failure(TEXT.server.rsvpNotReady, 503);
   }
 
   // 시트와 알림을 함께 보내고, 한쪽이 실패해도 다른 쪽은 끝까지 보낸다
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
 
   // 시트를 쓰는 동안에는 시트에 적혀야 성공이다. 시트가 없을 때만 알림으로 갈음한다
   const kept = sheetUrl ? sheetSaved : slackSent;
-  if (!kept) return failure('전송하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.', 502);
+  if (!kept) return failure(TEXT.server.rsvpFailed, 502);
 
   return NextResponse.json({ success: true });
 }

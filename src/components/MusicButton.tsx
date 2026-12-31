@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { weddingConfig } from '../config/wedding-config';
+import { weddingText as TEXT } from '../config/wedding-text';
 import { onBgmToggle, publishBgm } from '../lib/bgm';
 import { useDesign } from './design';
 
@@ -147,7 +148,7 @@ const MusicButton = () => {
       $open={hint && !playing}
     >
       <Label $open={hint && !playing} aria-hidden="true">
-        음악 켜기
+        {TEXT.music.turnOn}
       </Label>
       <Bars $playing={playing} aria-hidden="true">
         <i />

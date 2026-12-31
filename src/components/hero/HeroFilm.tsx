@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
 import { readGuest } from '../../lib/guest';
 import { heroData, rise } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill } from '../../lib/text';
 
 const FPS = 24;
 const RUNTIME_SECONDS = 12;
@@ -31,9 +33,9 @@ const toTimecode = (progress: number) => {
 /* 받는 분을 부르는 자막이 떠 있는 시간(초) */
 const INTRO_SECONDS = 3.8;
 /* 주소에 이름이 없을 때 부르는 말 */
-const DEFAULT_DEAR = '소중한 분';
+const DEFAULT_DEAR = TEXT.common.dear;
 /* 주소에 이름이 없을 때 위쪽 띠 왼쪽에 적는 말 (이름이 있으면 "To. 김민수 님") */
-const DEFAULT_CAPTION = "You're Invited";
+const DEFAULT_CAPTION = TEXT.film.topDefault;
 
 const HeroFilm = () => {
   const hero = heroData();
@@ -86,14 +88,14 @@ const HeroFilm = () => {
 
         {/* 1막: 제목 자막 */}
         <TitleCard style={{ opacity: titleOpacity, y: titleY }}>
-          <Presents>The Wedding of</Presents>
+          <Presents>{TEXT.film.presents}</Presents>
           <Title>{hero.title}</Title>
           <TitleDate>{hero.digits}</TitleDate>
         </TitleCard>
 
         {/* 2막: 출연 자막 */}
         <CreditCard style={{ opacity: creditOpacity, y: creditY }}>
-          <small>Starring</small>
+          <small>{TEXT.film.starring}</small>
           <p>{hero.groom}</p>
           <i aria-hidden="true">&amp;</i>
           <p>{hero.bride}</p>
@@ -104,7 +106,7 @@ const HeroFilm = () => {
 
         {/* 위아래 검은 띠 (영화 화면 비율) */}
         <Bar $position="top">
-          <span>{guest ? `To. ${guest} 님` : DEFAULT_CAPTION}</span>
+          <span>{guest ? fill(TEXT.film.topTo, { 이름: guest }) : DEFAULT_CAPTION}</span>
           <span aria-hidden="true">{timecode}</span>
         </Bar>
         <Bar $position="bottom">
@@ -115,7 +117,7 @@ const HeroFilm = () => {
         </Bar>
 
         <Cue style={{ opacity: cueOpacity }} aria-hidden="true">
-          <span>Scroll</span>
+          <span>{TEXT.film.scroll}</span>
           <i />
         </Cue>
 
@@ -125,10 +127,10 @@ const HeroFilm = () => {
             {/* 이름은 화면이 준비된 뒤에 그린다 (그 전에 "소중한 분"이 잠깐 비치지 않도록) */}
             {intro !== 'wait' && (
               <>
-                <small>To.</small>
-                <strong>{guest ? `${guest} 님` : DEFAULT_DEAR}께</strong>
+                <small>{TEXT.film.introSmall}</small>
+                <strong>{guest ? fill(TEXT.film.introTo, { 이름: guest }) : fill(TEXT.film.introDefault, { 부르는말: DEFAULT_DEAR })}</strong>
                 <hr />
-                <span>두 사람의 첫 장면에 초대합니다</span>
+                <span>{TEXT.film.introLine}</span>
               </>
             )}
           </Intro>

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { motion, useScroll } from 'framer-motion';
 import { useBgm } from '../../lib/bgm';
 import { heroData } from '../hero/shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
 
 /*
  * 4안: 화면 아래에 붙어 있는 작은 플레이어.
@@ -23,7 +24,7 @@ interface Track {
   next: Element | null;
 }
 
-const FIRST: Track = { number: 1, title: '우리 결혼합니다', next: null };
+const FIRST: Track = { number: 1, title: TEXT.player.title, next: null };
 const pad = (value: number) => String(value).padStart(2, '0');
 
 const MiniPlayer = () => {
@@ -83,7 +84,7 @@ const MiniPlayer = () => {
         <span>
           <b>{track.title}</b>
           <small>
-            TRACK {pad(track.number)} · {hero.groom} · {hero.bride}
+            {TEXT.player.track} {pad(track.number)} · {hero.groom} · {hero.bride}
           </small>
         </span>
       </Now>

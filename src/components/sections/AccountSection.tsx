@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import { AccountInfo } from '../../types/wedding';
 import { shareableUrl } from '../../lib/guest';
+import { fill } from '../../lib/text';
 import KakaoShareButton from './KakaoShareButton';
 import {
   Accordion,
@@ -49,20 +51,20 @@ const AccountSection = ({ bgColor = 'white' }: AccountSectionProps) => {
     // 복사할 텍스트: '은행명 계좌번호 예금주'
     const text = `${entry.account.bank} ${entry.account.number} ${entry.account.holder}`;
     const succeeded = await copyText(text);
-    showToast(succeeded ? '계좌번호가 복사되었습니다' : '복사하지 못했습니다. 길게 눌러 복사해 주세요');
+    showToast(succeeded ? TEXT.account.copied : TEXT.account.copyFailed);
   };
 
   const copyWebsiteUrl = async () => {
     // 받는 분 이름(?to=)은 떼고 복사한다. 그대로 두면 다음 사람에게도 그 이름이 뜬다
     const succeeded = await copyText(shareableUrl());
-    showToast(succeeded ? '청첩장 주소가 복사되었습니다' : '주소를 복사하지 못했습니다');
+    showToast(succeeded ? TEXT.share.linkCopied : TEXT.share.linkCopyFailed);
   };
 
   // 웹 공유 API를 사용한 공유 (지원하지 않는 브라우저에서는 주소 복사로 대체)
   const shareWebsite = async () => {
     const shareData = {
       title: weddingConfig.meta.title,
-      text: `${invitation.groom.name} ♥ ${invitation.bride.name}의 결혼식에 초대합니다`,
+      text: fill(TEXT.share.shareText, { 신랑: invitation.groom.name, 신부: invitation.bride.name }),
       url: shareableUrl(),
     };
 
@@ -84,49 +86,51 @@ const AccountSection = ({ bgColor = 'white' }: AccountSectionProps) => {
   const sides: { side: AccountSide; title: string; entries: AccountEntry[] }[] = [
     {
       side: 'groom',
-      title: '신랑 측 계좌번호',
+      title: TEXT.account.groomTitle,
       entries: [
-        { person: 'groom', role: '신랑', name: invitation.groom.name, account: account.groom },
-        { person: 'groomFather', role: '아버지', name: invitation.groom.father, account: account.groomFather },
-        { person: 'groomMother', role: '어머니', name: invitation.groom.mother, account: account.groomMother },
+        { person: 'groom', role: TEXT.common.groom, name: invitation.groom.name, account: account.groom },
+        { person: 'groomFather', role: TEXT.common.father, name: invitation.groom.father, account: account.groomFather },
+        { person: 'groomMother', role: TEXT.common.mother, name: invitation.groom.mother, account: account.groomMother },
       ],
     },
     {
       side: 'bride',
-      title: '신부 측 계좌번호',
+      title: TEXT.account.brideTitle,
       entries: [
-        { person: 'bride', role: '신부', name: invitation.bride.name, account: account.bride },
-        { person: 'brideFather', role: '아버지', name: invitation.bride.father, account: account.brideFather },
-        { person: 'brideMother', role: '어머니', name: invitation.bride.mother, account: account.brideMother },
+        { person: 'bride', role: TEXT.common.bride, name: invitation.bride.name, account: account.bride },
+        { person: 'brideFather', role: TEXT.common.father, name: invitation.bride.father, account: account.brideFather },
+        { person: 'brideMother', role: TEXT.common.mother, name: invitation.bride.mother, account: account.brideMother },
       ],
     },
   ];
 
+  // 이름이나 계좌번호가 비어 있는 분은 나오지 않는다. 한쪽이 모두 비면 그쪽 칸도 없앤다
+  const filled = (value?: string) => Boolean(value && value.trim() !== '');
+  const shownSides = sides
+    .map((group) => ({ ...group, entries: group.entries.filter((entry) => filled(entry.name) && filled(entry.account.number)) }))
+    .filter((group) => group.entries.length > 0);
+
   return (
     <Section $bgColor={bgColor}>
-      <SectionHeading eyebrow="With Heart" title="마음 전하실 곳" />
+      <SectionHeading eyebrow="With Heart" />
 
-      <Reveal>
-        <Description>
-          참석이 어려우신 분들을 위해{'\n'}
-          계좌번호를 기재하였습니다.{'\n'}
-          너그러운 마음으로 양해 부탁드립니다.
-        </Description>
-      </Reveal>
+      {/* 올린 계좌가 하나도 없으면 안내 글과 계좌 칸은 나오지 않고, 아래 공유 단추만 남는다 */}
+      {shownSides.length > 0 && (
+        <Reveal>
+          <Description>{TEXT.account.lead}</Description>
+        </Reveal>
+      )}
 
       <Reveal>
         <AccountList>
-          {sides.map(({ side, title, entries }) => (
+          {shownSides.map(({ side, title, entries }) => (
             <Accordion
               key={side}
               title={title}
               open={expandedSide === side}
               onToggle={() => toggleSide(side)}
             >
-              {entries
-                // 이름이 비어 있는 분의 계좌는 표시하지 않는다
-                .filter((entry) => entry.name && entry.name.trim() !== '')
-                .map((entry) => (
+              {entries.map((entry) => (
                   <AccountRow key={entry.person}>
                     <AccountText>
                       <AccountWho>
@@ -139,7 +143,7 @@ const AccountSection = ({ bgColor = 'white' }: AccountSectionProps) => {
                     </AccountText>
                     <CopyButton type="button" onClick={() => copyAccount(entry)}>
                       <CopyIcon size={14} />
-                      복사
+                      {TEXT.account.copy}
                     </CopyButton>
                   </AccountRow>
                 ))}
@@ -150,16 +154,16 @@ const AccountSection = ({ bgColor = 'white' }: AccountSectionProps) => {
 
       <Reveal>
         <ShareBlock>
-          <ShareTitle>청첩장 공유하기</ShareTitle>
-          <KakaoShareButton>카카오톡으로 공유하기</KakaoShareButton>
+          <ShareTitle>{TEXT.share.title}</ShareTitle>
+          <KakaoShareButton>{TEXT.share.kakao}</KakaoShareButton>
           <ShareRow>
             <GhostButton type="button" onClick={copyWebsiteUrl}>
               <LinkIcon size={16} />
-              주소 복사
+              {TEXT.share.copyLink}
             </GhostButton>
             <GhostButton type="button" onClick={shareWebsite}>
               <ShareIcon size={16} />
-              공유하기
+              {TEXT.share.share}
             </GhostButton>
           </ShareRow>
         </ShareBlock>

@@ -7,6 +7,8 @@ import { useBgm } from '../../lib/bgm';
 import { scrollToSection } from '../design';
 import { openRsvp } from '../../lib/rsvp';
 import { heroData } from './shared';
+import { weddingText as TEXT } from '../../config/wedding-text';
+import { fill } from '../../lib/text';
 
 /*
  * 6안 첫 화면 — 새 시리즈 공개
@@ -28,14 +30,14 @@ const HeroSeries = () => {
 
   // 아래에 실제로 나오는 구역 순서와 같아야 "○화" 번호가 맞는다 (src/components/InvitationPage.tsx)
   const episodes = [
-    { section: 'Invitation', name: '초대의 글' },
-    { section: 'Calendar', name: '예식 일시' },
-    { section: 'Location', name: '오시는 길' },
-    ...(galleryPosition === 'middle' ? [{ section: 'Gallery', name: '우리의 순간' }] : []),
-    ...(showRsvp ? [{ section: 'R.S.V.P.', name: '참석 여부' }] : []),
-    { section: 'With Heart', name: '마음 전하실 곳' },
-    ...(showGuestbook ? [{ section: 'Guestbook', name: '방명록' }] : []),
-    ...(galleryPosition === 'bottom' ? [{ section: 'Gallery', name: '우리의 순간' }] : []),
+    { section: 'Invitation', name: TEXT.sections.invitation.episode },
+    { section: 'Calendar', name: TEXT.sections.date.episode },
+    { section: 'Location', name: TEXT.sections.venue.episode },
+    ...(galleryPosition === 'middle' ? [{ section: 'Gallery', name: TEXT.sections.gallery.episode }] : []),
+    ...(showRsvp ? [{ section: 'R.S.V.P.', name: TEXT.sections.rsvp.episode }] : []),
+    { section: 'With Heart', name: TEXT.sections.account.episode },
+    ...(showGuestbook ? [{ section: 'Guestbook', name: TEXT.sections.guestbook.episode }] : []),
+    ...(galleryPosition === 'bottom' ? [{ section: 'Gallery', name: TEXT.sections.gallery.episode }] : []),
   ];
 
   const play = () => {
@@ -66,15 +68,15 @@ const HeroSeries = () => {
       <Body>
         <Tag>
           <i />
-          신작 시리즈
+          {TEXT.series.tag}
         </Tag>
-        <Title>우리 결혼합니다</Title>
+        <Title>{TEXT.series.title}</Title>
         <MetaRow>
-          <em>해피엔딩 100%</em>
+          <em>{TEXT.series.match}</em>
           <span>{year}</span>
-          <span>로맨스</span>
-          <Badge>전체</Badge>
-          <span>단 하루 공개</span>
+          <span>{TEXT.series.genre}</span>
+          <Badge>{TEXT.series.rating}</Badge>
+          <span>{TEXT.series.release}</span>
         </MetaRow>
 
         <Buttons>
@@ -82,14 +84,14 @@ const HeroSeries = () => {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5v14l11-7z" />
             </svg>
-            재생
+            {TEXT.series.play}
           </PlayButton>
           {showRsvp ? (
             <SubButton type="button" onClick={() => openRsvp(true)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
-              참석할게요
+              {TEXT.series.rsvpButton}
             </SubButton>
           ) : (
             <SubButton type="button" onClick={() => scrollToSection('Location')}>
@@ -99,25 +101,25 @@ const HeroSeries = () => {
                   fillRule="evenodd"
                 />
               </svg>
-              오시는 길
+              {TEXT.series.venueButton}
             </SubButton>
           )}
         </Buttons>
 
         <Story>
-          서로를 바라보며 걸어온 두 사람. {year}년 {month}월 {day}일, 마침내 하나의 길을 걷기로 한다.
+          {fill(TEXT.series.synopsis, { 년: year, 월: month, 일: day })}
         </Story>
         <Credits>
-          <span>출연</span> {groom.name}, {bride.name}
+          <span>{TEXT.series.cast}</span> {groom.name}, {bride.name}
           {parents.length > 0 && (
             <>
               <br />
-              <span>제작</span> {parents.join(', ')}
+              <span>{TEXT.series.producers}</span> {parents.join(', ')}
             </>
           )}
         </Credits>
 
-        <RowTitle>회차</RowTitle>
+        <RowTitle>{TEXT.series.episodes}</RowTitle>
         <Row>
           {episodes.map((episode, index) => (
             <Episode key={`${episode.section}-${index}`} type="button" onClick={() => scrollToSection(episode.section)}>
@@ -125,7 +127,8 @@ const HeroSeries = () => {
                 <Image src={stills[index % stills.length] ?? hero.image} alt="" fill sizes="160px" style={{ objectFit: 'cover' }} />
               </Still>
               <b>
-                {index + 1}화 {episode.name}
+                {index + 1}
+                {TEXT.series.episodeUnit} {episode.name}
               </b>
             </Episode>
           ))}

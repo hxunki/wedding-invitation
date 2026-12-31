@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import styled, { keyframes } from 'styled-components';
 import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
+import { weddingText as TEXT } from '../../config/wedding-text';
 import { heroData } from '../hero/shared';
 
 /*
@@ -133,18 +134,18 @@ const StoryPager = ({ pages }: { pages: StoryPage[] }) => {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
-              이전
+              {TEXT.story.prev}
             </button>
             {index < count - 1 ? (
               <button type="button" onClick={() => move(1)} data-main="true">
-                다음
+                {TEXT.story.next}
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9 5l7 7-7 7" />
                 </svg>
               </button>
             ) : (
               <button type="button" onClick={() => setIndex(0)} data-main="true">
-                처음으로
+                {TEXT.story.first}
               </button>
             )}
           </Nav>

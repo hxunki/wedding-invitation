@@ -234,8 +234,9 @@ export const weddingConfig = {
   },
 
   // 슬랙 알림 설정
+  // 연결 주소는 여기 적지 않는다. 서버만 읽는 환경 변수 SLACK_WEBHOOK_URL 에 넣는다.
+  // (이 파일은 화면 코드에도 들어가므로, 여기에 주소를 두면 누구나 볼 수 있다)
   slack: {
-    webhookUrl: process.env.NEXT_PUBLIC_SLACK_WEBHOOK_URL || "",
     channel: "#wedding-response",
     compactMessage: true, // 슬랙 메시지를 간결하게 표시
   },

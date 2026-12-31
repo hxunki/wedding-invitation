@@ -58,7 +58,7 @@
    NEXT_PUBLIC_NAVER_MAP_CLIENT_ID=your_naver_map_client_id
    
    # Slack Webhook URL (참석 여부 알림용)
-   NEXT_PUBLIC_SLACK_WEBHOOK_URL=your_slack_webhook_url
+   SLACK_WEBHOOK_URL=your_slack_webhook_url
    
    # 사이트 URL (배포 후)
    NEXT_PUBLIC_SITE_URL=https://your-wedding-site.com
@@ -235,11 +235,11 @@ gallery: {
 4. 왼쪽 메뉴에서 "Incoming Webhooks"를 선택하고 활성화합니다.
 5. "Add New Webhook to Workspace"를 클릭합니다.
 6. 알림을 받을 채널을 선택하고 "Allow"를 클릭합니다.
-7. 생성된 Webhook URL을 `.env.local` 파일의 `NEXT_PUBLIC_SLACK_WEBHOOK_URL` 값으로 설정합니다.
+7. 생성된 Webhook URL을 `.env.local` 파일(배포 시에는 호스팅의 환경 변수)의 `SLACK_WEBHOOK_URL` 값으로 설정합니다.
+   이 주소는 서버에서만 읽습니다. 이름을 `NEXT_PUBLIC_`으로 시작하게 지으면 화면 코드에 섞여 누구나 볼 수 있게 되므로 그렇게 짓지 않습니다.
 8. `wedding-config.ts` 파일에서 Slack 채널 이름을 설정합니다:
    ```typescript
    slack: {
-     webhookUrl: process.env.NEXT_PUBLIC_SLACK_WEBHOOK_URL || "",
      channel: "#wedding-rsvp", // 알림을 받을 채널
    }
    ```

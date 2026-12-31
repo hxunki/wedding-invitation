@@ -74,11 +74,16 @@ export default function RsvpSheet() {
         }),
       });
 
-      if (!response.ok) throw new Error('서버 응답 오류');
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(data?.message || '');
+      }
       setDone(true);
     } catch (reason) {
       console.error('참석 여부 전송 오류:', reason);
-      setError('전송하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');
+      // 서버가 이유를 알려 줬으면(예: 짧은 시간에 여러 번 보냄) 그 말을 보여 준다
+      const told = reason instanceof Error ? reason.message : '';
+      setError(told || '전송하지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');
     } finally {
       setSending(false);
     }

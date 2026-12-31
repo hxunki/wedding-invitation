@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { listGuestbook, parseGuestbook, saveGuestbook, type GuestbookItem } from '../../../src/lib/guestbook-store';
+import { guard, GUARD_REPLY, readSmallJson } from '../../../src/lib/rate-limit';
 
 /*
  * 방명록: 글 읽기(GET)와 남기기(POST).
  * 글은 참석 답과 같은 구글 시트의 "방명록" 탭에 쌓인다 (환경 변수 RSVP_SHEET_URL).
  * 시트에서 줄을 지우면 청첩장에서도 사라진다.
+ * 도배를 막으려고, 한 곳에서 10분에 5개까지만 받는다 (모두 합쳐 10분에 40개).
  */
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +54,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const data = await request.json().catch(() => null);
+  const checked = guard(request, { name: 'guestbook', perClient: 5, total: 40, windowMs: 10 * 60_000 });
+  if (checked !== 'ok') return failure(GUARD_REPLY[checked].message, GUARD_REPLY[checked].status);
+
+  const data = await readSmallJson(request);
 
   // 사람 눈에는 안 보이는 칸이 채워져 있으면 자동 프로그램이므로, 받은 척만 한다
   if (data && typeof data === 'object' && (data as Record<string, unknown>).website) {

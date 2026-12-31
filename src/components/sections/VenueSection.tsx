@@ -148,18 +148,18 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
   // 길찾기 링크
   const navigateToNaver = () => {
     const naverMapsUrl = `https://map.naver.com/p/directions/-/-/-/walk/place/${venue.placeId}?c=${venue.mapZoom},0,0,0,dh`;
-    window.open(naverMapsUrl, '_blank');
+    window.open(naverMapsUrl, '_blank', 'noopener,noreferrer');
   };
 
   const navigateToKakao = () => {
     const { latitude, longitude } = venue.coordinates;
     const name = encodeURIComponent(venue.name);
-    window.open(`https://map.kakao.com/link/to/${name},${latitude},${longitude}`, '_blank');
+    window.open(`https://map.kakao.com/link/to/${name},${latitude},${longitude}`, '_blank', 'noopener,noreferrer');
   };
 
   const navigateToGoogle = () => {
     const { latitude, longitude } = venue.coordinates;
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`, '_blank');
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`, '_blank', 'noopener,noreferrer');
   };
 
   const navigateToTmap = () => {

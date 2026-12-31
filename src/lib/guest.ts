@@ -26,6 +26,16 @@ export const guestLink = (siteUrl: string, name: string) =>
   `${cleanSiteUrl(siteUrl)}/?${GUEST_PARAM}=${encodeURIComponent(cleanGuestName(name))}`;
 
 /**
+ * 카카오톡 공유에 쓰는 주소: 배포 주소 + 지금 보고 있는 안의 경로 (3안이면 …/3).
+ * 받는 분 이름(?to=)은 붙이지 않는다.
+ * 카카오는 등록해 둔 주소로만 연결해 주므로, 앞부분은 열린 곳이 아니라 배포 주소를 쓴다.
+ */
+export const kakaoShareUrl = (siteUrl: string) => {
+  const base = cleanSiteUrl(siteUrl) || window.location.origin;
+  return `${base}${window.location.pathname.replace(/\/+$/, '')}`;
+};
+
+/**
  * 하객이 청첩장을 다른 사람에게 공유할 때 쓰는 주소.
  * 받는 분 이름을 떼어 낸다 (그대로 두면 다음 사람에게도 앞사람 이름이 뜬다).
  */

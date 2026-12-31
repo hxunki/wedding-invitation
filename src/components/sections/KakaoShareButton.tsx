@@ -3,6 +3,7 @@
 import React, { useEffect, ReactNode } from "react";
 import styled from "styled-components";
 import { weddingConfig } from "../../config/wedding-config";
+import { cleanSiteUrl, kakaoShareUrl } from "../../lib/guest";
 import { KakaoIcon } from "../ui";
 
 interface Props {
@@ -33,23 +34,29 @@ const KakaoShareButton = ({ children }: Props) => {
       return;
     }
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
+    // 지금 보고 있는 안(예: /3)의 주소를 보낸다
+    const pageUrl = kakaoShareUrl(siteUrl);
+
     window.Kakao.Link.sendDefault({
       objectType: "feed",
       content: {
         title: weddingConfig.meta.title,
         description: "모바일 청첩장에서 확인하세요!",
-        imageUrl: `${process.env.NEXT_PUBLIC_SITE_URL}${weddingConfig.meta.ogImage}`,
+        imageUrl: `${cleanSiteUrl(siteUrl) || window.location.origin}${weddingConfig.meta.ogImage}`,
+        imageWidth: 1200,
+        imageHeight: 630,
         link: {
-          mobileWebUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
-          webUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
+          mobileWebUrl: pageUrl,
+          webUrl: pageUrl,
         },
       },
       buttons: [
         {
           title: "모바일 청첩장 보기",
           link: {
-            mobileWebUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
-            webUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
+            mobileWebUrl: pageUrl,
+            webUrl: pageUrl,
           },
         },
       ],

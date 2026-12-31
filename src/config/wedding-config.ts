@@ -73,7 +73,9 @@ export const weddingConfig = {
   meta: {
     title: "hxunki의 결혼식에 초대합니다",
     description: "결혼식 초대장",
-    ogImage: "/images/main.jpeg",
+    // 주소를 카카오톡 등에 붙였을 때 뜨는 사진 (가로 1200×630).
+    // 대표 사진(main.jpeg)을 바꾸면 "node scripts/make-og-image.mjs"로 다시 만든다.
+    ogImage: "/images/og.jpg",
     noIndex: true,
     _jwk_watermark_id: uniqueIdentifier,
   },

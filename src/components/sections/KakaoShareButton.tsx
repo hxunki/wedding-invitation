@@ -11,26 +11,73 @@ interface Props {
   children: ReactNode;
 }
 
+/*
+ * 카카오 JavaScript SDK v2.
+ * 예전 v1(kakao.min.js, Kakao.Link)은 2026년 12월 31일에 지원이 끝났다.
+ * 버전을 올릴 때는 주소의 버전과 integrity 값을 함께 바꾼다
+ * (https://developers.kakao.com/docs/ko/javascript/download 의 "SRI 해시 복사").
+ */
+const KAKAO_SDK = {
+  src: "https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js",
+  integrity: "sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj",
+};
+
+const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY || "";
+
+// 설치된 타입(@types)은 v1 기준이라 Kakao.Share 가 없다. 여기서 쓰는 만큼만 적어 둔다
+interface KakaoSdk {
+  init: (key: string) => void;
+  isInitialized: () => boolean;
+  Share?: { sendDefault: (settings: Record<string, unknown>) => void };
+}
+
+const getKakao = () => (window as unknown as { Kakao?: KakaoSdk }).Kakao;
+
+// 공유 단추가 한 화면에 여러 개 있어도 SDK 는 한 번만 불러온다
+let sdkLoading: Promise<void> | null = null;
+
+const loadKakao = () => {
+  if (getKakao()) return Promise.resolve();
+  if (!sdkLoading) {
+    sdkLoading = new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = KAKAO_SDK.src;
+      script.integrity = KAKAO_SDK.integrity;
+      script.crossOrigin = "anonymous";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        sdkLoading = null;
+        script.remove();
+        reject(new Error("카카오 SDK를 불러오지 못했습니다"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return sdkLoading;
+};
+
+/** SDK 가 준비됐으면 공유 기능을 돌려준다. 아직 초기화 전이면 여기서 초기화한다 */
+const kakaoReady = () => {
+  const kakao = getKakao();
+  if (!kakao || !KAKAO_KEY) return null;
+  // v2 는 init 을 해야 Kakao.Share 가 생긴다
+  if (!kakao.isInitialized()) kakao.init(KAKAO_KEY);
+  return (kakao.isInitialized() && kakao.Share) || null;
+};
+
 const KakaoShareButton = ({ children }: Props) => {
   useEffect(() => {
-    if (!window.Kakao) {
-      const script = document.createElement("script");
-      script.src = "https://developers.kakao.com/sdk/js/kakao.min.js";
-      script.async = true;
-      document.body.appendChild(script);
-
-      script.onload = () => {
-        if (window.Kakao && !window.Kakao.isInitialized()) {
-          window.Kakao.init(`${process.env.NEXT_PUBLIC_KAKAO_JS_KEY}`);
-        }
-      };
-    } else if (!window.Kakao.isInitialized()) {
-      window.Kakao.init(`${process.env.NEXT_PUBLIC_KAKAO_JS_KEY}`);
-    }
+    loadKakao()
+      .then(kakaoReady)
+      .catch((error) => console.error(error));
   }, []);
 
   const shareKakao = () => {
-    if (!window.Kakao || !window.Kakao.Link) {
+    const share = kakaoReady();
+    if (!share) {
+      // 아직 못 불러왔으면 다시 불러 둔다 (다음에 누를 때는 된다)
+      loadKakao().catch(() => undefined);
       alert(TEXT.share.kakaoNotReady);
       return;
     }
@@ -39,7 +86,7 @@ const KakaoShareButton = ({ children }: Props) => {
     // 지금 보고 있는 안(예: /3)의 주소를 보낸다
     const pageUrl = kakaoShareUrl(siteUrl);
 
-    window.Kakao.Link.sendDefault({
+    share.sendDefault({
       objectType: "feed",
       content: {
         title: weddingConfig.meta.title,

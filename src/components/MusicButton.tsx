@@ -153,12 +153,19 @@ const MusicButton = () => {
       <Label $open={hint && !playing} aria-hidden="true">
         {TEXT.music.turnOn}
       </Label>
-      <Bars $playing={playing} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </Bars>
+      <Icon $playing={playing} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" fill="currentColor" />
+          {playing ? (
+            <>
+              <path className="wave near" d="M15.2 9a4.2 4.2 0 0 1 0 6" />
+              <path className="wave far" d="M18 6.2a8.2 8.2 0 0 1 0 11.6" />
+            </>
+          ) : (
+            <path d="m15.5 9 6 6m0-6-6 6" strokeWidth="2" />
+          )}
+        </svg>
+      </Icon>
     </Button>
   );
 };
@@ -174,12 +181,13 @@ const Button = styled.button<{ $open: boolean }>`
   align-items: center;
   height: 2.5rem;
   min-width: 2.5rem;
-  padding: 0 0.6875rem 0 ${(props) => (props.$open ? '0.875rem' : '0.6875rem')};
+  padding: 0 0.5625rem 0 ${(props) => (props.$open ? '0.875rem' : '0.5625rem')};
   border: var(--edge-w) solid var(--edge);
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--surface) 78%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 90%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   color: var(--ink);
   cursor: pointer;
   transition: padding 0.5s var(--ease), transform 0.15s ease;
@@ -235,40 +243,36 @@ const Label = styled.span<{ $open: boolean }>`
   transition: max-width 0.5s var(--ease), margin-right 0.5s var(--ease), opacity 0.3s ease;
 `;
 
-const dance = keyframes`
-  0%, 100% { transform: scaleY(0.3); }
-  50% { transform: scaleY(1); }
+const ripple = keyframes`
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 `;
 
-/* 소리 막대: 재생 중에는 춤추고, 꺼져 있으면 낮게 멈춰 있다 */
-const Bars = styled.span<{ $playing: boolean }>`
+/* 스피커 아이콘: 꺼져 있으면 ×, 켜져 있으면 소리 물결이 번갈아 깜빡인다 */
+const Icon = styled.span<{ $playing: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2.5px;
-  width: 1rem;
-  height: 0.875rem;
+  width: 1.375rem;
+  height: 1.375rem;
 
-  i {
-    width: 2px;
-    height: 100%;
-    border-radius: 1px;
-    background-color: currentColor;
-    transform: scaleY(0.22);
-    transform-origin: center;
-    opacity: ${(props) => (props.$playing ? 1 : 0.55)};
-    transition: opacity 0.3s ease;
-    ${(props) =>
-      props.$playing &&
-      css`
-        animation: ${dance} 0.9s ease-in-out infinite;
-      `}
+  ${(props) =>
+    props.$playing &&
+    css`
+      .wave {
+        animation: ${ripple} 1.4s ease-in-out infinite;
+      }
+
+      .wave.far {
+        animation-delay: 0.35s;
+      }
+    `}
+
+  @media (prefers-reduced-motion: reduce) {
+    .wave {
+      animation: none;
+    }
   }
-
-  i:nth-child(1) { animation-delay: -0.2s; }
-  i:nth-child(2) { animation-delay: -0.55s; }
-  i:nth-child(3) { animation-delay: -0.05s; }
-  i:nth-child(4) { animation-delay: -0.4s; }
 `;
 
 export default MusicButton;

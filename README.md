@@ -136,6 +136,21 @@ rsvp: {
    - 실제 배포 환경: https://your-wedding-site.com
 6. 인증 정보(Client ID)를 `.env.local` 파일의 `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID` 값으로 설정합니다.
 
+### 카카오 지도도 함께 쓰기
+
+화면 안의 지도는 네이버 지도와 카카오 지도를 모두 쓸 수 있습니다.
+
+- 키가 들어 있는 지도만 나옵니다. 둘 다 있으면 지도 위에 "카카오 / 네이버" 고르는 단추가 생깁니다.
+- 한쪽이 열리지 않으면(키 오류, 등록하지 않은 주소 등) 다른 쪽으로 저절로 넘어갑니다.
+- 먼저 보여 줄 지도는 `wedding-config.ts` 의 `venue.mapProvider` 에 `"kakao"` 또는 `"naver"` 로 적습니다.
+
+카카오 지도 준비:
+
+1. [카카오 개발자 사이트](https://developers.kakao.com/console/app)에서 앱을 고릅니다. (카카오톡 공유에 쓰는 앱과 같은 앱이면 됩니다)
+2. 제품 설정에서 **카카오맵**을 켭니다.
+3. JavaScript 키의 도메인에 청첩장 주소를 등록합니다. 내 PC에서도 지도를 보려면 `http://localhost:3000` 도 등록합니다.
+4. 키는 카카오톡 공유와 같은 `NEXT_PUBLIC_KAKAO_JS_KEY` 를 그대로 씁니다. 따로 넣을 값은 없습니다.
+
 ### 지도 설정하기
 
 웨딩 장소의 지도는 네이버 지도 API를 사용합니다. `wedding-config.ts` 파일에서 다음과 같이 설정할 수 있습니다:

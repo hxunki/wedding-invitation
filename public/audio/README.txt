@@ -5,6 +5,14 @@
 2. 그러면 청첩장 오른쪽 위에 "음악 켜기" 버튼이 생깁니다.
    이 폴더에 음원이 없으면 버튼은 나오지 않습니다.
 
+지금 들어 있는 곡 (bgm.mp3)
+- 파헬벨 "캐논", 미 공군 현악단(Strolling Strings, United States Air Force Band) 연주, 3분 49초
+- 받은 곳: 위키미디어 공용
+  https://commons.wikimedia.org/wiki/File:Canon_(2004)_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3
+- 이용 조건: 공개 음원(public domain)으로 올라와 있어 출처 표시가 필요 없습니다.
+  (그 근거는 미 공군이 밝힌 내용이라고 위 페이지에 적혀 있습니다)
+- 원본(320kbps, 10.3MB)을 96kbps(2.6MB)로 줄여 넣었습니다.
+
 음원을 고를 때
 - 형식: mp3 (어느 휴대폰에서나 재생됩니다)
 - 크기: 3MB 이하를 권합니다. 1~2분짜리면 충분하고, 끝나면 처음부터 다시 재생됩니다.

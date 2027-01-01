@@ -35,6 +35,7 @@ export interface Venue {
   };
   placeId: string;
   mapZoom: string;
+  mapProvider?: "kakao" | "naver";
   mapNaverCoordinates?: string;
   transportation: {
     subway: string;

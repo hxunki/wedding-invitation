@@ -20,6 +20,7 @@ import { useDesign } from './design';
 const HINT_SECONDS = 8;
 /* 켤 때 소리가 서서히 커지는 시간(밀리초) */
 const FADE_MS = 900;
+const FADE_STEP_MS = 40;
 const DEFAULT_VOLUME = 0.5;
 
 interface MusicConfig {
@@ -77,22 +78,24 @@ const MusicButton = () => {
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
+      if (fadeRef.current !== null) clearTimeout(fadeRef.current);
       audioRef.current?.pause();
     };
   }, []);
 
+  // 화면 그리기에 맞춘 타이머(requestAnimationFrame)는 화면이 가려지면 멈춰서
+  // 소리가 0에 머물 수 있다. 그래서 일반 타이머로 소리를 키운다.
   const fadeIn = (audio: HTMLAudioElement) => {
     const startedAt = performance.now();
 
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / FADE_MS);
+    const step = () => {
+      const progress = Math.min(1, (performance.now() - startedAt) / FADE_MS);
       audio.volume = targetVolume * progress;
-      fadeRef.current = progress < 1 ? requestAnimationFrame(step) : null;
+      fadeRef.current = progress < 1 ? window.setTimeout(step, FADE_STEP_MS) : null;
     };
 
-    if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
-    fadeRef.current = requestAnimationFrame(step);
+    if (fadeRef.current !== null) clearTimeout(fadeRef.current);
+    fadeRef.current = window.setTimeout(step, FADE_STEP_MS);
   };
 
   const toggle = () => {

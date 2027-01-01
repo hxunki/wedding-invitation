@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 import Image from 'next/image';
 import { weddingConfig } from '../../config/wedding-config';
@@ -9,22 +9,14 @@ import {
   Accordion,
   BusIcon,
   CarIcon,
-  LockIcon,
   PhoneIcon,
   Reveal,
   Section,
   SectionHeading,
   SectionTone,
   SubwayIcon,
-  UnlockIcon,
 } from '../ui';
-
-declare global {
-  interface Window {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    naver: any;
-  }
-}
+import VenueMap from './VenueMap';
 
 interface VenueSectionProps {
   bgColor?: SectionTone;
@@ -32,119 +24,14 @@ interface VenueSectionProps {
 
 type ShuttleSide = 'groom' | 'bride';
 
-// 지도를 잠갔을 때/풀었을 때의 조작 옵션
-const mapInteraction = (enabled: boolean) => ({
-  draggable: enabled,
-  pinchZoom: enabled,
-  scrollWheel: enabled,
-  keyboardShortcuts: enabled,
-  disableDoubleTapZoom: !enabled,
-  disableDoubleClickZoom: !enabled,
-  disableTwoFingerTapZoom: !enabled,
-});
-
 const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
   const { venue } = weddingConfig;
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapInstanceRef = useRef<any>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [mapError, setMapError] = useState(false);
-  // 지도 위에서 스크롤하다 화면이 멈추지 않도록 기본은 잠금 상태
-  const [mapUnlocked, setMapUnlocked] = useState(false);
   const [expandedShuttle, setExpandedShuttle] = useState<ShuttleSide | null>(null);
 
   const toggleShuttle = (shuttle: ShuttleSide) => {
     setExpandedShuttle((current) => (current === shuttle ? null : shuttle));
   };
-
-  // 네이버 지도 API 스크립트 동적 로드
-  useEffect(() => {
-    if (window.naver && window.naver.maps) {
-      setMapLoaded(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://openapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID}`;
-    script.onload = () => setMapLoaded(true);
-    script.onerror = (error) => {
-      console.error('네이버 지도 스크립트 로드 실패:', error);
-      setMapError(true);
-    };
-    document.head.appendChild(script);
-
-    // 인증 오류 확인 (네이버 지도가 화면에 띄우는 오류 레이어를 감지)
-    const authCheck = setTimeout(() => {
-      if (document.querySelector('div[style*="position: absolute; z-index: 100000000"]')) {
-        setMapError(true);
-      }
-    }, 3000);
-
-    return () => clearTimeout(authCheck);
-  }, []);
-
-  // 네이버 지도 초기화
-  useEffect(() => {
-    const container = mapRef.current;
-    if (!mapLoaded || !container || mapError) return;
-
-    let authCheck: ReturnType<typeof setTimeout> | undefined;
-
-    try {
-      const { maps } = window.naver;
-      const venueLocation = new maps.LatLng(venue.coordinates.latitude, venue.coordinates.longitude);
-
-      const map = new maps.Map(container, {
-        center: venueLocation,
-        zoom: parseInt(venue.mapZoom, 10) || 15,
-        zoomControl: false,
-        scaleControl: false,
-        mapDataControl: false,
-        ...mapInteraction(false),
-      });
-      mapInstanceRef.current = map;
-
-      // 장소명 말풍선 + 핀 (기본 마커 대신 청첩장 톤에 맞춘 마커)
-      new maps.Marker({
-        position: venueLocation,
-        map,
-        icon: {
-          content: `
-            <div style="position:absolute;transform:translate(-50%,calc(-100% + 6px));display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-              <div style="padding:7px 13px;border-radius:999px;background:#18181C;color:#fff;font-family:var(--font-body);font-size:12.5px;font-weight:500;letter-spacing:0.02em;line-height:1.3;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.22);">${venue.name}</div>
-              <div style="width:1px;height:10px;background:#18181C;"></div>
-              <div style="width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.35);box-sizing:border-box;"></div>
-            </div>`,
-          anchor: new maps.Point(0, 0),
-        },
-      });
-
-      authCheck = setTimeout(() => {
-        if (document.querySelector('div[style*="position: absolute; z-index: 100000000"]')) {
-          setMapError(true);
-        }
-      }, 1000);
-    } catch (error) {
-      console.error('네이버 지도 초기화 오류:', error);
-      setMapError(true);
-    }
-
-    return () => {
-      if (authCheck) clearTimeout(authCheck);
-      mapInstanceRef.current = null;
-      container.innerHTML = '';
-    };
-  }, [mapLoaded, mapError, venue]);
-
-  // 잠금 상태가 바뀌면 지도 조작 가능 여부를 반영
-  useEffect(() => {
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.setOptions(mapInteraction(mapUnlocked));
-    }
-  }, [mapUnlocked, mapLoaded]);
 
   // 길찾기 링크
   const navigateToNaver = () => {
@@ -202,30 +89,7 @@ const VenueSection = ({ bgColor = 'white' }: VenueSectionProps) => {
       </Reveal>
 
       <Reveal>
-        <MapFrame data-no-tap="true">
-          {mapError ? (
-            <MapFallback>
-              <FallbackPin aria-hidden="true" />
-              <strong>{venue.name}</strong>
-              <span>{TEXT.venue.mapFailed}</span>
-            </MapFallback>
-          ) : (
-            <>
-              <MapCanvas ref={mapRef} />
-              {!mapLoaded && <MapLoading>{TEXT.venue.mapLoading}</MapLoading>}
-              {mapLoaded && (
-                <MapLockButton
-                  type="button"
-                  onClick={() => setMapUnlocked((current) => !current)}
-                  aria-pressed={mapUnlocked}
-                >
-                  {mapUnlocked ? <UnlockIcon /> : <LockIcon />}
-                  {mapUnlocked ? TEXT.venue.mapLock : TEXT.venue.mapUnlock}
-                </MapLockButton>
-              )}
-            </>
-          )}
-        </MapFrame>
+        <VenueMap />
 
         <NavigatorList>
           {navigators.map((navigator) => (
@@ -345,83 +209,6 @@ const VenueTel = styled.a`
   font-size: 0.875rem;
   font-weight: var(--w-strong);
   letter-spacing: 0.03em;
-`;
-
-const MapFrame = styled.div`
-  position: relative;
-  height: 18.5rem;
-  max-width: 26rem;
-  margin: 2rem auto 0;
-  border: var(--edge-w) solid var(--edge);
-  border-radius: var(--radius);
-  background-color: var(--ivory);
-  overflow: hidden;
-  /* 사파리에서 둥근 모서리 밖으로 지도가 삐져나오지 않게 */
-  isolation: isolate;
-`;
-
-const MapCanvas = styled.div`
-  width: 100%;
-  height: 100%;
-`;
-
-const MapLoading = styled.div`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.875rem;
-  color: var(--ink-faint);
-`;
-
-const MapLockButton = styled.button`
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.4375rem 0.75rem;
-  border: var(--edge-w) solid var(--edge);
-  border-radius: var(--radius-pill);
-  background-color: var(--surface);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  font-size: 0.75rem;
-  font-weight: var(--w-strong);
-  color: var(--ink);
-  cursor: pointer;
-`;
-
-const MapFallback = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 100%;
-  padding: 1.5rem;
-
-  strong {
-    font-size: 1rem;
-    font-weight: var(--w-strong);
-    color: var(--ink);
-  }
-
-  span {
-    font-size: 0.8125rem;
-    color: var(--ink-faint);
-  }
-`;
-
-const FallbackPin = styled.i`
-  width: 12px;
-  height: 12px;
-  margin-bottom: 0.5rem;
-  border-radius: 50%;
-  background-color: var(--accent);
-  box-shadow: 0 0 0 6px var(--accent-soft);
 `;
 
 const NavigatorList = styled.div`

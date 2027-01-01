@@ -67,6 +67,10 @@ export const weddingText = {
     mapFailed: "지도를 불러오지 못했습니다. 아래 지도 앱으로 확인해 주세요.",
     mapUnlock: "지도 움직이기",
     mapLock: "지도 고정하기",
+    // 지도 위의 고르는 단추 (네이버·카카오 키가 둘 다 있을 때만 나온다)
+    mapSwitch: "지도 종류",
+    mapKakao: "카카오",
+    mapNaver: "네이버",
     naver: "네이버 지도",
     kakao: "카카오맵",
     google: "구글 지도",

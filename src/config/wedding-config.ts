@@ -33,6 +33,7 @@ interface VenueConfig {
   };
   placeId: string;
   mapZoom: string;
+  mapProvider?: "kakao" | "naver";
   mapNaverCoordinates: string;
   transportation: {
     subway: string;
@@ -117,6 +118,9 @@ const baseConfig = {
     },
     placeId: "37411916", // 네이버 지도 장소 ID
     mapZoom: "17", // 지도 줌 레벨
+    // 화면 안 지도로 먼저 보여 줄 것: "kakao" 또는 "naver"
+    // 키가 둘 다 있으면 지도 위에 고르는 단추가 생기고, 한쪽만 있으면 그 지도만 나옵니다.
+    mapProvider: "kakao",
     mapNaverCoordinates: "14141300,4507203,15,0,0,0,dh", // 네이버 지도 길찾기 URL용 좌표 파라미터 (구 형식)
     transportation: {
       subway: "지하철역 1번 출구에서 도보 5분",
